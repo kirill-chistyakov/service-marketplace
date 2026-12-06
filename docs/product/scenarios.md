@@ -2,9 +2,9 @@
 
 Example: **Anna, 32, lives in Amsterdam**, and **Mike, 41, a plumber in Amsterdam**. Names and numbers are example data.
 
-## 1. Mike creates a profile
+## 1. Mike creates a listing
 
-Three years ago Mike wanted more clients. He signs up and passes verification: he uploads his ID document. The next day his profile is live:
+Three years ago Mike wanted more clients. He signs up and passes verification: he uploads his ID document. The next day his listing is live:
 
 > **Mike** · Plumber · Amsterdam · Verified
 > Fix a tap: 50 EUR · Unblock a drain: 70 EUR · Replace a toilet: 120 EUR
@@ -23,7 +23,7 @@ Anna sees who has more trust and who is cheaper. She chooses herself.
 
 ## 3. Anna chooses
 
-She opens Mike's profile and reads the reviews:
+She opens Mike's listing and reads the reviews:
 
 > "Came in one hour, fixed the tap."
 > "Good work, but came 30 minutes late."
@@ -44,8 +44,8 @@ Anna sends a message:
 
 Mike fixes the tap. Anna writes a review and recommends him. Now Mike has 48 recommendations.
 
-She taps the heart on his profile: Mike is in her favorites. Next time she does not search, she just writes to him.
+She taps the heart on his listing: Mike is in her favorites. Next time she does not search, she just writes to him.
 
 ## 6. Report
 
-Anna's friend Ben was not so lucky. He paid 100 EUR upfront to another specialist, and the specialist never came. Ben sends a report. A moderator checks it, sees two more reports on the same profile, and removes the profile.
+Anna's friend Ben was not so lucky. He paid 100 EUR upfront to another specialist, and the specialist never came. Ben sends a report. A moderator checks it, sees two more reports on the same listing, and removes the listing.
