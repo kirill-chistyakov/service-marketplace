@@ -18,7 +18,6 @@ erDiagram
     USER ||--o{ RECOMMENDATION : "gives"
     LISTING ||--o{ FAVORITE : "saved in"
     USER ||--o{ FAVORITE : "saves"
-    USER ||--o{ VERIFICATION : "requests"
     LISTING ||--o{ REPORT : "gets"
     USER ||--o{ REPORT : "sends"
 
@@ -38,7 +37,6 @@ erDiagram
         string messenger "optional"
         string password_hash
         string role "user or moderator"
-        boolean verified
         datetime created_at "member since"
     }
     LISTING {
@@ -59,10 +57,11 @@ erDiagram
     }
     MESSAGE {
         bigint id PK
+        uuid client_id "made by the web app, unique per sender"
         uuid sender_id FK
         uuid recipient_id FK
         string text
-        datetime sent_at PK
+        datetime sent_at
     }
     REVIEW {
         uuid id PK
@@ -81,16 +80,6 @@ erDiagram
         uuid listing_id PK, FK
         datetime created_at
     }
-    VERIFICATION {
-        uuid id PK
-        uuid specialist_id FK
-        string document_key "null after the decision"
-        string status "pending, approved, rejected"
-        string reject_reason
-        uuid reviewed_by FK
-        datetime created_at
-        datetime reviewed_at
-    }
     REPORT {
         uuid id PK
         uuid listing_id FK
@@ -104,12 +93,11 @@ erDiagram
 
 - **A specialist is a User who has a Listing.** One listing per specialist, so recommendations and favorites point to the listing.
 - **A message belongs to two users, not to a listing.** A client can write to a specialist without choosing a listing. The list of conversations is built from messages; if it gets slow, add a `conversations` table.
-- **`recommendation_count` is stored on the listing.** Search shows it for every result (FR-9) and must stay within 300 ms (NFR-3). It is updated in the same transaction that inserts the recommendation. The primary key of `recommendations` blocks duplicates (FR-16).
-- **Listings are never deleted.** The moderator sets `status = 'removed'` (FR-21).
-- **Category and city are small reference tables.** People pick them from a list (FR-8), so spelling cannot drift.
-- **Verification is its own table.** A rejection has a reason (FR-6), and a specialist can try again. The ID file is removed from file storage after the decision, and `document_key` becomes `NULL`.
-- **Messages are the big table:** about 1.8 billion rows a year. They use a `bigint` id and are partitioned by month.
-- **NFR-10 (encryption at rest):** encrypt the database disk and its backups. Column-level encryption would break the unique phone index. The decision goes into an ADR.
+- **`recommendation_count` is stored on the listing.** Search shows it for every result (FR-6) and must stay within 300 ms (NFR-3). It is updated in the same transaction that inserts the recommendation. The primary key of `recommendations` blocks duplicates (FR-13).
+- **Listings are never deleted.** The moderator sets `status = 'removed'` (FR-18).
+- **Category and city are small reference tables.** People pick them from a list (FR-5), so the same city is always written the same way.
+- **Messages are the big table:** about 1.8 billion rows a year. They use a `bigint` id. One table is enough at the start; split it by month when it grows.
+- **A retry does not create a duplicate message.** The web app gives each message a `client_id`, and `UNIQUE (sender_id, client_id)` rejects a second copy.
 
 ## Schema
 
@@ -126,7 +114,6 @@ CREATE TABLE users (
     messenger     text,                              -- optional (FR-2)
     password_hash text NOT NULL,
     role          text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'moderator')),
-    verified      boolean NOT NULL DEFAULT false,    -- FR-5
     created_at    timestamptz NOT NULL DEFAULT now() -- member since
 );
 
@@ -149,18 +136,15 @@ CREATE TABLE services (
 );
 
 CREATE TABLE messages (
-    id           bigint GENERATED ALWAYS AS IDENTITY,
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    client_id    uuid NOT NULL,                      -- made by the web app for each message
     sender_id    uuid NOT NULL REFERENCES users (id),
     recipient_id uuid NOT NULL REFERENCES users (id),
     text         text NOT NULL,
     sent_at      timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (id, sent_at),                       -- must include the partition key
+    UNIQUE (sender_id, client_id),                   -- a retry does not create a duplicate
     CHECK (sender_id <> recipient_id)
-) PARTITION BY RANGE (sent_at);
-
--- a monthly job creates the next partition in advance
-CREATE TABLE messages_2027_01 PARTITION OF messages
-    FOR VALUES FROM ('2027-01-01') TO ('2027-02-01');
+);
 
 CREATE TABLE reviews (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -174,27 +158,14 @@ CREATE TABLE recommendations (
     listing_id uuid NOT NULL REFERENCES listings (id),
     user_id    uuid NOT NULL REFERENCES users (id),
     created_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (listing_id, user_id)                -- FR-16: counted once per user
+    PRIMARY KEY (listing_id, user_id)                -- FR-13: counted once per user
 );
 
 CREATE TABLE favorites (
     user_id    uuid NOT NULL REFERENCES users (id),
     listing_id uuid NOT NULL REFERENCES listings (id),
     created_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, listing_id)                -- also serves "my favorites" (FR-18)
-);
-
-CREATE TABLE verifications (
-    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    specialist_id uuid NOT NULL REFERENCES users (id),
-    document_key  text,                              -- key in file storage; NULL after the decision
-    status        text NOT NULL DEFAULT 'pending'
-                  CHECK (status IN ('pending', 'approved', 'rejected')),
-    reject_reason text,
-    reviewed_by   uuid REFERENCES users (id),
-    created_at    timestamptz NOT NULL DEFAULT now(),
-    reviewed_at   timestamptz,
-    CHECK (status <> 'rejected' OR reject_reason IS NOT NULL)  -- FR-6: always tell why
+    PRIMARY KEY (user_id, listing_id)                -- also serves "my favorites" (FR-15)
 );
 
 CREATE TABLE reports (
@@ -209,7 +180,7 @@ CREATE TABLE reports (
 ## Indexes
 
 ```sql
--- search: category + city, most recommended first (FR-8, FR-9)
+-- search: category + city, most recommended first (FR-5, FR-6)
 CREATE INDEX listings_search_idx ON listings (category, city, recommendation_count DESC)
     WHERE status = 'active';
 
@@ -219,26 +190,18 @@ CREATE INDEX reports_listing_idx ON reports (listing_id, created_at);
 -- "did this user ever write to the specialist?" and conversation history
 CREATE INDEX messages_pair_idx ON messages (sender_id, recipient_id, sent_at DESC);
 CREATE INDEX messages_recipient_idx ON messages (recipient_id, sent_at DESC);
-
--- moderator queue; one open verification per specialist
-CREATE INDEX verifications_queue_idx ON verifications (created_at) WHERE status = 'pending';
-CREATE UNIQUE INDEX verifications_one_pending_idx ON verifications (specialist_id)
-    WHERE status = 'pending';
 ```
 
 | Query | Requirement | Served by |
 | --- | --- | --- |
-| Search by category and city | FR-8, FR-9 | `listings_search_idx` |
-| Reviews of a listing | FR-10, FR-12 | `reviews_listing_idx` |
-| Has the user written to the specialist | FR-13, FR-15 | `messages_pair_idx` |
-| Conversation history | new FR | `messages_pair_idx`, both directions |
-| Recommend twice | FR-16 | primary key of `recommendations` |
-| My favorites | FR-18 | primary key of `favorites` |
-| Verification queue | FR-4 | `verifications_queue_idx` |
-| Reports on a listing | FR-20 | `reports_listing_idx` |
+| Search by category and city | FR-5, FR-6 | `listings_search_idx` |
+| Reviews of a listing | FR-7, FR-9 | `reviews_listing_idx` |
+| Has the user written to the specialist | FR-10, FR-12 | `messages_pair_idx` |
+| Conversation history | FR-8 | `messages_pair_idx`, both directions |
+| Recommend twice | FR-13 | primary key of `recommendations` |
+| My favorites | FR-15 | primary key of `favorites` |
+| Reports on a listing | FR-17 | `reports_listing_idx` |
 | Sign in by phone | FR-1 | unique index on `users.phone` |
-
-The "has the user written" check has no `sent_at` filter, so it looks into every monthly partition: 12 index lookups after a year. That is fine.
 
 ## Size
 
@@ -246,23 +209,5 @@ The "has the user written" check has no `sent_at` filter, so it looks into every
 | --- | --- | --- |
 | Users | 10 million | about 10 GB |
 | Listings and services | 200,000 and about 1 million | under 1 GB |
-| Messages | 5 million a day, about 150 million per partition | about 1.8 TB a year (NFR-6) |
+| Messages | 5 million a day | about 1.8 TB a year (NFR-6) |
 | Recommendations, reviews, favorites, reports | tens of millions of small rows | a few GB (estimate, not in NFR-6) |
-
-## Where data lives
-
-- **PostgreSQL:** all tables.
-- **File storage:** only ID documents. `verifications.document_key` points to the file.
-
-## Verification states
-
-```mermaid
-stateDiagram-v2
-    [*] --> pending: specialist uploads an ID (FR-4)
-    pending --> approved: moderator approves (FR-5)
-    pending --> rejected: name does not match, reason required (FR-6)
-    approved --> [*]
-    rejected --> [*]
-```
-
-After a rejection the specialist uploads again, which creates a new row. A listing has only two statuses (`active`, `removed`), so it needs no diagram.

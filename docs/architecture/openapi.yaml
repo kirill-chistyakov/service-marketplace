@@ -1,0 +1,763 @@
+openapi: 3.0.3
+info:
+  title: Service Marketplace API
+  version: 0.1.0
+  description: |
+    The contract between the web app and the API. Built from the
+    [functional requirements](../requirements/functional.md). The server code
+    is generated from this file with oapi-codegen.
+
+    **Sign in.** After sign up or sign in, the API sets a `session` cookie.
+    Every request that needs a signed in user sends it back.
+
+    **Errors** follow RFC 9457 (Problem Details): `application/problem+json`
+    with `type`, `title`, `status`, and our own `code` field. The web app
+    picks the text to show by `code`.
+
+    **Messages** go over a WebSocket at `/v1/ws`. OpenAPI does not describe
+    WebSocket, so its events are listed here. The fields are the same as in
+    the `Message` and `Problem` schemas.
+
+    | Event | Direction | Fields |
+    | --- | --- | --- |
+    | `message.send` | web app to API | `client_id`, `recipient_id`, `text` |
+    | `message.sent` | API to web app | `id`, `client_id`, `sent_at` |
+    | `message.new` | API to web app | a `Message` |
+    | `error` | API to web app | a `Problem`, for example `code: session_expired` |
+
+tags:
+  - name: Accounts
+  - name: Listings
+  - name: Search
+  - name: Messages
+  - name: Reviews
+  - name: Reports
+
+security:
+  - session: []
+
+paths:
+  /v1/auth/sign-up:
+    post:
+      tags: [Accounts]
+      operationId: signUp
+      summary: Sign up and sign in (FR-2)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUp'
+      responses:
+        '201':
+          description: Signed up. The `session` cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '409':
+          description: '`phone_taken`: an account with this phone already exists.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /v1/auth/sign-in:
+    post:
+      tags: [Accounts]
+      operationId: signIn
+      summary: Sign in (FR-1)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+      responses:
+        '200':
+          description: Signed in. The `session` cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          description: '`wrong_credentials`: the phone or the password is wrong.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /v1/auth/sign-out:
+    post:
+      tags: [Accounts]
+      operationId: signOut
+      summary: Sign out (NFR-10)
+      responses:
+        '204':
+          description: Signed out. The session is ended.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/me:
+    get:
+      tags: [Accounts]
+      operationId: getMe
+      summary: The signed in user
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/categories:
+    get:
+      tags: [Search]
+      operationId: listCategories
+      summary: All categories (FR-5)
+      security: []
+      responses:
+        '200':
+          description: Categories, sorted by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Option'
+
+  /v1/cities:
+    get:
+      tags: [Search]
+      operationId: listCities
+      summary: All cities (FR-5)
+      security: []
+      responses:
+        '200':
+          description: Cities, sorted by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Option'
+
+  /v1/listings:
+    get:
+      tags: [Search]
+      operationId: searchListings
+      summary: Search listings by category and city (FR-4, FR-5, FR-6)
+      description: Works without sign in. The most recommended come first. Removed listings are not shown.
+      security: []
+      parameters:
+        - name: category
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: One page of results.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPage'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    post:
+      tags: [Listings]
+      operationId: createListing
+      summary: Create my listing (FR-3)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewListing'
+      responses:
+        '201':
+          description: The listing is created and shown in search.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: '`listing_exists`: the user already has a listing.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /v1/listings/{listingId}:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    get:
+      tags: [Listings]
+      operationId: getListing
+      summary: Open a listing (FR-7)
+      security: []
+      responses:
+        '200':
+          description: The listing with services, reviews, and contacts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/{listingId}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [Reviews]
+      operationId: writeReview
+      summary: Write a review (FR-9, FR-10)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewText'
+      responses:
+        '201':
+          description: The review is shown on the listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NoMessages'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /v1/listings/{listingId}/recommendation:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    put:
+      tags: [Reviews]
+      operationId: recommend
+      summary: Recommend the specialist (FR-11, FR-12, FR-13)
+      description: A second call from the same user changes nothing.
+      responses:
+        '204':
+          description: Recommended.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NoMessages'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/{listingId}/reports:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [Reports]
+      operationId: sendReport
+      summary: Send a report to the moderator (FR-16)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewText'
+      responses:
+        '201':
+          description: The report is sent.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    get:
+      tags: [Reports]
+      operationId: listReports
+      summary: All reports on a listing, for the moderator (FR-17)
+      responses:
+        '200':
+          description: Reports, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Report'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/listings/{listingId}/remove:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    post:
+      tags: [Reports]
+      operationId: removeListing
+      summary: Remove a listing, for the moderator (FR-18)
+      description: The listing is not deleted. It stops showing in search and returns 404 to people.
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/favorites:
+    get:
+      tags: [Reviews]
+      operationId: listFavorites
+      summary: My favorites (FR-15)
+      responses:
+        '200':
+          description: Saved specialists, last saved first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListingCard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/me/favorites/{listingId}:
+    parameters:
+      - $ref: '#/components/parameters/ListingId'
+    put:
+      tags: [Reviews]
+      operationId: saveFavorite
+      summary: Save a specialist to favorites (FR-14)
+      responses:
+        '204':
+          description: Saved.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/conversations:
+    get:
+      tags: [Messages]
+      operationId: listConversations
+      summary: My conversations, each with its last message (FR-8)
+      responses:
+        '200':
+          description: Conversations, the newest message first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/conversations/{userId}/messages:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        description: The other user in the conversation.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Messages]
+      operationId: listMessages
+      summary: Messages with one user (FR-8)
+      parameters:
+        - name: before
+          in: query
+          description: Return messages older than this message id.
+          schema:
+            type: integer
+            format: int64
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Messages, the newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+
+  parameters:
+    ListingId:
+      name: listingId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    Unauthorized:
+      description: '`unauthorized`: not signed in, or the session expired.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: '`forbidden`: only a moderator can do this.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: '`not_found`: it does not exist or was removed.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NoMessages:
+      description: '`no_messages`: the user has never sent a message to this specialist.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Invalid:
+      description: '`invalid_request`: a field is missing or wrong. `detail` says which.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details, plus our `code`.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: A field is missing or wrong
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+        code:
+          type: string
+          example: invalid_request
+
+    SignUp:
+      type: object
+      required: [first_name, last_name, phone, password]
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone:
+          type: string
+          description: In E.164 format. Also the login.
+          pattern: '^\+[1-9][0-9]{6,14}$'
+          example: '+31612345678'
+        messenger:
+          type: string
+          maxLength: 100
+          description: Optional messenger username.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+
+    SignIn:
+      type: object
+      required: [phone, password]
+      properties:
+        phone:
+          type: string
+        password:
+          type: string
+          format: password
+
+    Me:
+      type: object
+      required: [id, first_name, last_name, role, member_since]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        role:
+          type: string
+          enum: [user, moderator]
+        member_since:
+          type: string
+          format: date-time
+        listing_id:
+          type: string
+          format: uuid
+          description: Only if the user has a listing.
+
+    Option:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+          example: plumbing
+        name:
+          type: string
+          example: Plumbing
+
+    Service:
+      type: object
+      required: [name, price_cents]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Fix a tap
+        price_cents:
+          type: integer
+          minimum: 0
+          description: Price in EUR cents.
+          example: 5000
+
+    NewListing:
+      type: object
+      required: [category, city, services]
+      properties:
+        category:
+          type: string
+        city:
+          type: string
+        area:
+          type: string
+          maxLength: 200
+          example: All of Amsterdam
+        services:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Service'
+
+    ListingCard:
+      type: object
+      description: One search result (FR-6).
+      required: [id, specialist_name, recommendations, member_since, services]
+      properties:
+        id:
+          type: string
+          format: uuid
+        specialist_name:
+          type: string
+          example: Billy Callahan
+        recommendations:
+          type: integer
+          example: 47
+        member_since:
+          type: string
+          format: date-time
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+
+    ListingPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingCard'
+        total:
+          type: integer
+          example: 38
+
+    Specialist:
+      type: object
+      required: [id, first_name, last_name, member_since, phone]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        member_since:
+          type: string
+          format: date-time
+        phone:
+          type: string
+        messenger:
+          type: string
+
+    Listing:
+      type: object
+      description: The full listing (FR-7).
+      required: [id, specialist, category, city, services, recommendations, reviews]
+      properties:
+        id:
+          type: string
+          format: uuid
+        specialist:
+          $ref: '#/components/schemas/Specialist'
+        category:
+          $ref: '#/components/schemas/Option'
+        city:
+          $ref: '#/components/schemas/Option'
+        area:
+          type: string
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+        recommendations:
+          type: integer
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+
+    NewText:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    Review:
+      type: object
+      required: [id, author_name, text, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_name:
+          type: string
+          example: Victoria
+        text:
+          type: string
+          example: Came in one hour, fixed the tap.
+        created_at:
+          type: string
+          format: date-time
+
+    Report:
+      type: object
+      required: [id, author_id, text, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Conversation:
+      type: object
+      required: [user_id, user_name, last_message]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        last_message:
+          $ref: '#/components/schemas/Message'
+
+    Message:
+      type: object
+      required: [id, client_id, sender_id, recipient_id, text, sent_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        client_id:
+          type: string
+          format: uuid
+          description: Made by the web app. A retry with the same value does not create a duplicate.
+        sender_id:
+          type: string
+          format: uuid
+        recipient_id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sent_at:
+          type: string
+          format: date-time

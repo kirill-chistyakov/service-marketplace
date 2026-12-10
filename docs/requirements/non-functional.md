@@ -47,20 +47,18 @@ Messages hold deals. One hour of lost data is about 200,000 messages.
 ## Security
 
 - **NFR-9.** The system shall use HTTPS for all traffic.
-- **NFR-10.** Personal data shall be encrypted at rest.
-- **NFR-11.** Sessions shall expire and end on sign out.
-- **NFR-12.** The system shall block SQL injection and XSS.
-- **NFR-13.** After repeated failed sign in attempts, the system shall slow down new attempts instead of locking the account.
+- **NFR-10.** Sessions shall expire and end on sign out.
+- **NFR-11.** The system shall block SQL injection and XSS.
 
 ## Accessibility
 
-- **NFR-14.** Text shall have a contrast of at least 4.5:1.
-- **NFR-15.** Everything shall work with a keyboard, and the focus shall be visible.
-- **NFR-16.** Images shall have alt text, and form fields shall have labels.
-- **NFR-17.** Form errors shall be explained in text.
-- **NFR-18.** Links and buttons shall have text that says what they do.
+- **NFR-12.** Text shall have a contrast of at least 4.5:1.
+- **NFR-13.** Everything shall work with a keyboard, and the focus shall be visible.
+- **NFR-14.** Images shall have alt text, and form fields shall have labels.
+- **NFR-15.** Form errors shall be explained in text.
+- **NFR-16.** Links and buttons shall have text that says what they do.
 
 ## Compatibility
 
-- **NFR-19.** The site shall work in the last 2 versions of Chrome, Safari, Firefox, and Edge, on desktop and mobile.
-- **NFR-20.** Pages shall work on screens from 320 px wide.
+- **NFR-17.** The site shall work in the last 2 versions of Chrome, Safari, Firefox, and Edge, on desktop and mobile.
+- **NFR-18.** Pages shall work on screens from 320 px wide.
