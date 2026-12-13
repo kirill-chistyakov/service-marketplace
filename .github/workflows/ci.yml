@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push to the same branch stops the old run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.13.15
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Types
+        run: uv run mypy app tests alembic
+      - name: Generated models match the API file
+        run: uv run datamodel-codegen && git diff --exit-code app/schemas/api.py
+      - name: Tests
+        run: uv run pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Generated types match the API file
+        run: npm run api:types && git diff --exit-code src/lib/api/schema.d.ts
+      - name: Build and types
+        run: npm run build
+      - name: E2E tests
+        run: npx playwright install --with-deps chromium && npm run test:e2e
+
+  api-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: marketplace
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/marketplace
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: 0.13.15
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - run: uv run alembic upgrade head
+      - name: Start the API
+        run: |
+          uv run uvicorn app.main:app --port 8000 &
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/readyz
+      # Only the endpoints that are built so far. Add each new one here.
+      - name: Schemathesis
+        run: >
+          uvx schemathesis@4.35.3 run ../docs/architecture/openapi.yaml
+          --url http://localhost:8000
+          --include-operation-id listCategories
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: Lint the chart
+        run: helm lint infra/helm
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the API image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build the web app image
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
