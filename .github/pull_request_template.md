@@ -8,4 +8,4 @@ Closes #
 
 - [ ] Tests for it are added.
 - [ ] No leftover code.
-- [ ] The docs are updated.
+- [ ] The docs match the code.
