@@ -10,8 +10,8 @@ flowchart LR
     moderator([Moderator])
 
     subgraph system[Service Marketplace]
-        web["Web app<br/>Next.js, TypeScript, Tailwind"]
-        api["API<br/>Go, oapi-codegen, sqlc"]
+        web["Web app<br/>SPA: React, Vite, TypeScript, Tailwind"]
+        api["API<br/>Python, FastAPI, SQLAlchemy"]
         db[("Database<br/>PostgreSQL")]
     end
 

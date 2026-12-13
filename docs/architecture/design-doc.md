@@ -44,8 +44,8 @@ Scale cube axes: X: copies, Y: split by function, Z: split the data.
 
 #### x10: 12,000 requests per second, 20 TB of new data a year
 
-- **CPU runs out.** Several API and web app servers behind a load balancer (X). The database on its own server.
-- **Victoria's and Billy's WebSockets are on different API servers.** Redis Pub/Sub works as a message broker between the servers.
+- **CPU runs out.** More API pods and more servers in the cluster (X). The database on its own server.
+- **Victoria's and Billy's WebSockets are on different API pods.** Redis Pub/Sub works as a message broker between the pods.
 - **Reads load the database.** Search and listing pages read from a read replica (X).
 - **The messages table is too big.** Partition it by month (Z).
 
@@ -72,11 +72,11 @@ Grafana sends alerts to the operator's phone. The main dashboard shows the four 
 
 #### Releases
 
-- **Pull request:** GitHub Actions runs the tests.
-- **Merge to main:** GitHub Actions builds Docker images, and the server restarts with them.
-- **Restart:** the site stops for a few seconds (NFR-4 allows 43 minutes a month).
-- **Migrations:** add in one release, remove in the next, so the old API keeps working (expand and contract).
-- **Rollback:** start the previous images.
+- **Pull request:** GitHub Actions runs the linters, the type checks, and the tests.
+- **Merge to main:** GitHub Actions builds Docker images tagged by the git SHA, pushes them to GHCR, and runs `helm upgrade`.
+- **Rolling update:** Kubernetes starts the new pods, then stops the old ones, so the site does not stop.
+- **Migrations:** Alembic runs them before the new pods start. Add in one release, remove in the next, so the old pods keep working (expand and contract).
+- **Rollback:** `helm rollback` starts the previous images.
 
 #### Backups
 
@@ -88,6 +88,6 @@ The table covers A04 Cryptographic Failures, A05 Injection, and A07 Authenticati
 
 | Threat | How we stop it |
 | --- | --- |
-| Someone reads the traffic | HTTPS, Caddy renews the certificates (NFR-9) |
+| Someone reads the traffic | HTTPS, cert-manager gets and renews Let's Encrypt certificates (NFR-9) |
 | Someone steals another user's cookie | `HttpOnly`, `Secure`, `SameSite=Lax` cookie, ends after 30 days or on sign out (NFR-10) |
-| Someone sends SQL or a script in a field | sqlc sends values as parameters, React escapes all text (NFR-11) |
+| Someone sends SQL or a script in a field | SQLAlchemy sends values as parameters, React escapes all text (NFR-11) |

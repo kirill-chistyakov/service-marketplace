@@ -20,6 +20,7 @@ erDiagram
     USER ||--o{ FAVORITE : "saves"
     LISTING ||--o{ REPORT : "gets"
     USER ||--o{ REPORT : "sends"
+    USER ||--o{ SESSION : "signs in with"
 
     CATEGORY {
         string slug PK
@@ -86,6 +87,11 @@ erDiagram
         string text
         datetime created_at
     }
+    SESSION {
+        string id PK "hash of the cookie"
+        uuid user_id FK
+        datetime expires_at
+    }
 ```
 
 ### Decisions
@@ -97,6 +103,7 @@ erDiagram
 - **Category and city are small reference tables.** People pick them from a list (FR-5), so the same city is always written the same way.
 - **Messages are the big table:** about 1.8 billion rows a year. They use a `bigint` id. One table is enough at the start; split it by month when it grows.
 - **A retry does not create a duplicate message.** The web app gives each message a `client_id`, and `UNIQUE (sender_id, client_id)` rejects a second copy.
+- **Sessions are in the database.** Sign out deletes the row, so the cookie stops working at once (NFR-10).
 
 ## Schema
 
@@ -173,6 +180,12 @@ CREATE TABLE reports (
     text       text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE sessions (
+    id         text PRIMARY KEY,                     -- SHA-256 of the cookie, not the cookie itself
+    user_id    uuid NOT NULL REFERENCES users (id),
+    expires_at timestamptz NOT NULL                  -- 30 days after sign in (NFR-10)
+);
 ```
 
 ## Indexes
@@ -200,6 +213,7 @@ CREATE INDEX messages_recipient_idx ON messages (recipient_id, sent_at DESC);
 | My favorites | FR-15 | primary key of `favorites` |
 | Reports on a listing | FR-17 | `reports_listing_idx` |
 | Sign in by phone | FR-1 | unique index on `users.phone` |
+| Check the session on every request | NFR-10 | primary key of `sessions` |
 
 ## Size
 
