@@ -1,6 +1,10 @@
+import os
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
 from testcontainers.community.postgres import PostgresContainer
@@ -12,7 +16,11 @@ from app.main import app
 @pytest.fixture(scope="session")
 def database_url() -> Iterator[str]:
     with PostgresContainer("postgres:18-alpine", driver="asyncpg") as postgres:
-        yield postgres.get_connection_url()
+        url = postgres.get_connection_url()
+        os.environ["DATABASE_URL"] = url
+        get_settings.cache_clear()
+        command.upgrade(Config(Path(__file__).parents[1] / "alembic.ini"), "head")
+        yield url
 
 
 async def make_client(monkeypatch: pytest.MonkeyPatch, database_url: str) -> AsyncIterator[AsyncClient]:
