@@ -1,0 +1,36 @@
+from collections.abc import AsyncIterator, Iterator
+
+import pytest
+from asgi_lifespan import LifespanManager
+from httpx import ASGITransport, AsyncClient
+from testcontainers.community.postgres import PostgresContainer
+
+from app.core.config import get_settings
+from app.main import app
+
+
+@pytest.fixture(scope="session")
+def database_url() -> Iterator[str]:
+    with PostgresContainer("postgres:18-alpine", driver="asyncpg") as postgres:
+        yield postgres.get_connection_url()
+
+
+async def make_client(monkeypatch: pytest.MonkeyPatch, database_url: str) -> AsyncIterator[AsyncClient]:
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    get_settings.cache_clear()
+    async with LifespanManager(app) as manager:
+        async with AsyncClient(transport=ASGITransport(manager.app), base_url="http://test") as client:
+            yield client
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+async def client(monkeypatch: pytest.MonkeyPatch, database_url: str) -> AsyncIterator[AsyncClient]:
+    async for client in make_client(monkeypatch, database_url):
+        yield client
+
+
+@pytest.fixture
+async def client_without_db(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
+    async for client in make_client(monkeypatch, "postgresql+asyncpg://postgres:postgres@127.0.0.1:1/none"):
+        yield client

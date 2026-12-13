@@ -1,0 +1,20 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.routes import health
+from app.core.config import get_settings
+from app.core.db import create_engine, create_sessionmaker
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    engine = create_engine(get_settings().database_url)
+    app.state.sessionmaker = create_sessionmaker(engine)
+    yield
+    await engine.dispose()
+
+
+app = FastAPI(title="Service Marketplace API", lifespan=lifespan)
+app.include_router(health.router)

@@ -37,7 +37,7 @@ A story is done when:
 ## E-1. Walking skeleton
 
 - **US-1.** As a person, I want to open the site and see the categories, so that I know what work I can find here.
-  - **T-1.** `backend` FastAPI project with ruff, mypy, pytest, and `GET /health`.
+  - **T-1.** `backend` FastAPI project with ruff, mypy, pytest, `GET /livez`, and `GET /readyz`.
   - **T-2.** `backend` Alembic, the `categories` table with seed data, and `GET /v1/categories`. The models are generated from the API file.
   - **T-3.** `frontend` Vite project with React, TypeScript, Tailwind, shadcn/ui, ESLint, and Playwright. The API types are generated from the API file, the Prism mock runs from it.
   - **T-4.** `frontend` Page layout with the header, gray blocks while loading, and "Something went wrong. Try again." on a server error.
