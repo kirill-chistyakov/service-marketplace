@@ -60,5 +60,4 @@ Messages hold deals. One hour of lost data is about 200,000 messages.
 
 ## Compatibility
 
-- **NFR-17.** The site shall work in the last 2 versions of Chrome, Safari, Firefox, and Edge, on desktop and mobile.
-- **NFR-18.** Pages shall work on screens from 320 px wide.
+- **NFR-17.** The site shall work in the last 2 versions of Chrome, Safari, Firefox, and Edge, on desktop.

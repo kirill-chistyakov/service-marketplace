@@ -20,7 +20,7 @@ Scope: accounts, listings, search by category and city, messages, reviews and re
 - **Email, SMS, and push notifications.**
 - **Search by free text.** Only by category and city.
 - **Click statistics and the premium plan.** Later features.
-- **Mobile apps.** The site works on phones from 320 px wide (NFR-18).
+- **Phones.** No mobile app, and the site is made for desktop (NFR-17).
 
 ## Design
 

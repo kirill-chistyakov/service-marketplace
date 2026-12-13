@@ -44,7 +44,6 @@ erDiagram
         uuid specialist_id FK "unique"
         string category FK
         string city FK
-        string area
         string status "active or removed"
         int recommendation_count
         datetime created_at
@@ -122,7 +121,6 @@ CREATE TABLE listings (
     specialist_id        uuid NOT NULL UNIQUE REFERENCES users (id), -- one listing per specialist
     category             text NOT NULL REFERENCES categories (slug),
     city                 text NOT NULL REFERENCES cities (slug),
-    area                 text,
     status               text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'removed')),
     recommendation_count integer NOT NULL DEFAULT 0,
     created_at           timestamptz NOT NULL DEFAULT now()

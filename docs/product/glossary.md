@@ -16,7 +16,7 @@ One word, one meaning: in docs, design, and code.
 
 | Term | Meaning | Example |
 | --- | --- | --- |
-| Listing | A specialist's page: services, prices, area, reviews, contacts | Billy, plumber, Amsterdam, 47 recommendations |
+| Listing | A specialist's page: services, prices, city, reviews, contacts | Billy, plumber, Amsterdam, 47 recommendations |
 | Member since | When a person joined the site. The longer, the more trust | Member since 2023: 3 years on the site |
 | Review | What a client writes about a specialist after the work, good or bad. Text only, no score | "Came in one hour, fixed the tap." |
 | Recommendation | A client says: I recommend this specialist. The listing shows how many clients recommend | 47 clients recommend |

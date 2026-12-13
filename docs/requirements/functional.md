@@ -16,7 +16,7 @@ Grouped by [scenarios](../product/scenarios.md).
 
 ## Scenario 3. Victoria chooses
 
-- **FR-7.** When a person opens a listing, the system shall show the services with prices, the area, the reviews, the recommendations, member since, and the contacts.
+- **FR-7.** When a person opens a listing, the system shall show the services with prices, the city, the reviews, the recommendations, member since, and the contacts.
 
 ## Scenario 4. Message and deal
 

@@ -7,11 +7,12 @@ Each role starts when the one before it is done.
 | 1 | Founder | [product/](product/) |
 | 2 | Analyst | [requirements/](requirements/) |
 | 3 | Architect | [architecture/design-doc.md](architecture/design-doc.md) |
-| 4 | Team Lead | [planning/tasks.md](planning/tasks.md) |
-| 5 | Developer | [backend/](../backend/), [frontend/](../frontend/), tests |
-| 6 | QA | Checks against the FR and NFR |
-| 7 | DevOps | [infra/](../infra/) |
-| 8 | Founder (demo) | [README.md](../README.md) |
+| 4 | Designer | [ui-design/](ui-design/) |
+| 5 | Team Lead | [planning/backlog.md](planning/backlog.md) |
+| 6 | Developer | [backend/](../backend/), [frontend/](../frontend/), tests |
+| 7 | QA | Checks against the FR and NFR |
+| 8 | DevOps | [infra/](../infra/) |
+| 9 | Founder (demo) | [README.md](../README.md) |
 
 ## Founder
 
@@ -38,3 +39,14 @@ The FR and NFR are also the acceptance criteria.
 8. [Design doc](architecture/design-doc.md): Google template, scale cube, OWASP Top 10
 
 All diagrams are written in Mermaid.
+
+## Designer
+
+1. [User flows](ui-design/user-flows.md): flowchart symbols (ISO 5807)
+2. [Wireframes](ui-design/wireframes/): low fidelity, Excalidraw
+3. [Design system](ui-design/design-system.md): shadcn/ui, no own design
+4. [Handoff](ui-design/handoff.md): what the frontend gets
+
+## Team Lead
+
+1. [Backlog](planning/backlog.md): epics and user stories, vertical slices, walking skeleton first
