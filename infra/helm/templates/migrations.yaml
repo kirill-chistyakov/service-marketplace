@@ -1,0 +1,23 @@
+# Runs before the new API pods start on upgrade. On the first install it runs after
+# the database is up, because there is no database before that.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrations
+  annotations:
+    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: migrations
+          image: {{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}
+          command: ["alembic", "upgrade", "head"]
+          env: {{- include "marketplace.databaseEnv" . | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false

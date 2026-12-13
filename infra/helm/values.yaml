@@ -1,0 +1,21 @@
+web:
+  image:
+    repository: marketplace-web
+    tag: latest
+  replicas: 1
+
+api:
+  image:
+    repository: marketplace-api
+    tag: latest
+  replicas: 1
+
+db:
+  image: postgres:18-alpine
+  name: marketplace
+  user: postgres
+  storage: 1Gi
+
+ingress:
+  # Empty: any host, for local runs.
+  host: ""
