@@ -30,3 +30,11 @@ uv run pytest
 
 - `GET /livez`: the process is alive. It does not check the database.
 - `GET /readyz`: the database answers. Returns 503 when it does not.
+
+## Docker
+
+```bash
+docker build -t marketplace-api .
+docker run --rm -e DATABASE_URL=... marketplace-api alembic upgrade head
+docker run -p 8000:8000 -e DATABASE_URL=... marketplace-api
+```
