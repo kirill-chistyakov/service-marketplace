@@ -27,3 +27,12 @@ npm run build      # also checks the types
 npx playwright install chromium   # once
 npm run test:e2e   # starts the mock and the dev server itself
 ```
+
+## Docker
+
+```bash
+docker build -t marketplace-web .
+docker run -p 8080:8080 marketplace-web
+```
+
+nginx serves only the static files. `/v1` goes to the API through the ingress.
