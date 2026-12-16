@@ -34,3 +34,19 @@ test('an unknown address shows Page not found', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Page not found.' })).toBeVisible()
 })
+
+test('Search works only when both a category and a city are picked', async ({ page }) => {
+  await page.route('**/v1/cities', (route) => route.fulfill({ json: [{ slug: 'amsterdam', name: 'Amsterdam' }] }))
+  await page.goto('/')
+  const search = page.getByRole('button', { name: 'Search' })
+  await expect(search).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Plumbing' }).click()
+  await expect(page.getByRole('combobox', { name: 'Category' })).toContainText('Plumbing')
+  await expect(search).toBeDisabled()
+
+  await page.getByRole('combobox', { name: 'City' }).click()
+  await page.getByRole('option', { name: 'Amsterdam' }).click()
+  await search.click()
+  await expect(page).toHaveURL('/search?category=plumbing&city=amsterdam')
+})
