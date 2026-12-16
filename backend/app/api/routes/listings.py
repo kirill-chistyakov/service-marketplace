@@ -1,16 +1,46 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Path, status
+from fastapi import APIRouter, Path, Query, status
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.problems import ProblemError, invalid_request
 from app.models import Listing as ListingRow
 from app.models import Service as ServiceRow
 from app.repositories.listings import ListingExistsError, ListingRepository
-from app.schemas.api import Listing, NewListing, Option, Service, Specialist
+from app.schemas.api import Listing, ListingCard, ListingPage, NewListing, Option, Service, Specialist
 
 router = APIRouter(prefix="/v1/listings", tags=["Listings"])
+
+
+@router.get(
+    "",
+    operation_id="searchListings",
+    summary="Search listings by category and city (FR-4, FR-5, FR-6)",
+    tags=["Search"],
+)
+async def search_listings(
+    category: str,
+    city: str,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    offset: Annotated[int, Query(ge=0, le=10000)] = 0,
+) -> ListingPage:
+    # An unknown category or city finds nothing, so it is an empty page, not an error.
+    cards, total = await ListingRepository(session).search(category, city, limit, offset)
+    return ListingPage(
+        items=[
+            ListingCard(
+                id=card.listing.id,
+                specialist_name=f"{card.specialist.first_name} {card.specialist.last_name}",
+                recommendations=card.listing.recommendation_count,
+                member_since=card.specialist.created_at,
+                services=[Service(name=s.name, price_cents=s.price_cents) for s in card.services],
+            )
+            for card in cards
+        ],
+        total=total,
+    )
 
 
 @router.post(
