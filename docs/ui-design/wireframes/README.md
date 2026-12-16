@@ -99,7 +99,6 @@ The same on every screen. What it shows depends on who is looking:
 
 **Rules:**
 - The phone is also the login.
-- The messenger username is optional.
 - The password has at least 8 characters.
 
 **Actions:**

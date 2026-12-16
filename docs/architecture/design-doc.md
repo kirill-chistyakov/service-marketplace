@@ -30,7 +30,7 @@ Scope: accounts, listings, search by category and city, messages, reviews and re
 | [Container diagram](c4/2-container.md) | What runs separately, and the technologies |
 | [Component diagram](c4/3-component.md) | The six components inside the API |
 | [Data model](data-model.md) | Tables, indexes, and the database schema |
-| [Sequence diagrams](sequence-diagrams.md) | Two flows where something can go wrong |
+| [Sequence diagrams](sequence-diagrams.md) | Sending a message |
 | [API](openapi.yaml) | Every request and answer between the web app and the API |
 | [Deployment diagram](c4/deployment.md) | The servers and what runs on each |
 

@@ -313,8 +313,6 @@ export interface components {
              * @example +31612345678
              */
             phone: string;
-            /** @description Optional messenger username. */
-            messenger?: string;
             /** Format: password */
             password: string;
         };
@@ -383,7 +381,6 @@ export interface components {
             /** Format: date-time */
             member_since: string;
             phone: string;
-            messenger?: string;
         };
         /** @description The full listing (FR-7). */
         Listing: {

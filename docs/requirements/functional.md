@@ -5,7 +5,7 @@ Grouped by [scenarios](../product/scenarios.md).
 ## Scenario 1. Billy creates a listing
 
 - **FR-1.** The system shall offer a guest to sign in and sign up.
-- **FR-2.** When a user signs up, the system shall ask for their first name, last name, phone and optionally a messenger username.
+- **FR-2.** When a user signs up, the system shall ask for their first name, last name and phone.
 - **FR-3.** The system shall let a specialist create a listing with category, city, and services with prices.
 
 ## Scenario 2. Victoria searches

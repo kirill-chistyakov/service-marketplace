@@ -514,10 +514,6 @@ components:
           description: In E.164 format. Also the login.
           pattern: '^\+[1-9][0-9]{6,14}$'
           example: '+31612345678'
-        messenger:
-          type: string
-          maxLength: 100
-          description: Optional messenger username.
         password:
           type: string
           format: password
@@ -646,8 +642,6 @@ components:
           type: string
           format: date-time
         phone:
-          type: string
-        messenger:
           type: string
 
     Listing:

@@ -25,7 +25,6 @@ class SignUp(BaseModel):
             description="In E.164 format. Also the login.", examples=["+31612345678"], pattern="^\\+[1-9][0-9]{6,14}$"
         ),
     ]
-    messenger: Annotated[str | None, Field(description="Optional messenger username.", max_length=100)] = None
     password: Annotated[SecretStr, Field(max_length=128, min_length=8)]
 
 
@@ -83,7 +82,6 @@ class Specialist(BaseModel):
     last_name: str
     member_since: AwareDatetime
     phone: str
-    messenger: str | None = None
 
 
 class NewText(BaseModel):
