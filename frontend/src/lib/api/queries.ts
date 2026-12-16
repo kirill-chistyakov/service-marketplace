@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { api } from '@/lib/api/client'
 
@@ -23,4 +23,20 @@ export const listingQuery = (listingId: string) =>
   queryOptions({
     queryKey: ['listings', listingId],
     queryFn: async () => (await api.GET('/v1/listings/{listingId}', { params: { path: { listingId } } })).data ?? null,
+  })
+
+// Search results, 20 at a time.
+export const searchQuery = (category: string, city: string) =>
+  infiniteQueryOptions({
+    queryKey: ['listings', { category, city }],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) =>
+      (await api.GET('/v1/listings', { params: { query: { category, city, offset: pageParam } } })).data ?? {
+        items: [],
+        total: 0,
+      },
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0)
+      return loaded < last.total && last.items.length ? loaded : undefined
+    },
   })

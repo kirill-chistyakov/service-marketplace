@@ -3,9 +3,7 @@ import { Link, useParams } from 'react-router'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { listingQuery } from '@/lib/api/queries'
-
-// 11000 → "110 EUR", 15050 → "150.50 EUR".
-const price = (cents: number) => `${cents % 100 ? (cents / 100).toFixed(2) : cents / 100} EUR`
+import { price, standing } from '@/lib/format'
 
 export function ListingPage() {
   const { listingId = '' } = useParams()
@@ -22,7 +20,7 @@ export function ListingPage() {
     )
   }
 
-  const { specialist, recommendations } = listing
+  const { specialist } = listing
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_16rem]">
       <div className="space-y-6">
@@ -31,10 +29,7 @@ export function ListingPage() {
           <p>
             {listing.category.name} · {listing.city.name}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {recommendations} {recommendations === 1 ? 'recommendation' : 'recommendations'} · Member since{' '}
-            {new Date(specialist.member_since).getFullYear()}
-          </p>
+          <p className="text-sm text-muted-foreground">{standing(listing.recommendations, specialist.member_since)}</p>
         </header>
         <section className="space-y-2" aria-labelledby="services">
           <h2 id="services" className="text-lg font-semibold">

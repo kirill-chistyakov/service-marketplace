@@ -1,7 +1,7 @@
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +18,13 @@ class ListingView:
     specialist: User
     category: Category
     city: City
+    services: list[Service]
+
+
+@dataclass
+class ListingCardView:
+    listing: Listing
+    specialist: User
     services: list[Service]
 
 
@@ -64,3 +71,30 @@ class ListingRepository:
             select(Service).where(Service.listing_id == listing_id).order_by(Service.price_cents, Service.name)
         )
         return ListingView(*row, services=list(services))
+
+    async def search(self, category: str, city: str, limit: int, offset: int) -> tuple[list[ListingCardView], int]:
+        """One page of listings, the most recommended first, and how many there are in all."""
+        if "\x00" in category + city:
+            return [], 0
+        where = (
+            Listing.category == category,
+            Listing.city == city,
+            Listing.status == "active",
+            User.blocked_at.is_(None),
+        )
+        found = select(Listing, User).join(User, User.id == Listing.specialist_id).where(*where)
+        total = await self._session.scalar(select(func.count()).select_from(found.subquery())) or 0
+        rows = (
+            await self._session.execute(
+                found.order_by(Listing.recommendation_count.desc(), Listing.id).limit(limit).offset(offset)
+            )
+        ).all()
+        services = await self._session.scalars(
+            select(Service)
+            .where(Service.listing_id.in_([listing.id for listing, _ in rows]))
+            .order_by(Service.price_cents, Service.name)
+        )
+        by_listing: dict[uuid.UUID, list[Service]] = {}
+        for service in services:
+            by_listing.setdefault(service.listing_id, []).append(service)
+        return [ListingCardView(listing, user, by_listing.get(listing.id, [])) for listing, user in rows], total

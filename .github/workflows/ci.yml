@@ -98,6 +98,7 @@ jobs:
           --include-operation-id listCities
           --include-operation-id createListing
           --include-operation-id getListing
+          --include-operation-id searchListings
 
   infra:
     runs-on: ubuntu-latest
