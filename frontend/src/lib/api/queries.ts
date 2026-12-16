@@ -40,3 +40,11 @@ export const searchQuery = (category: string, city: string) =>
       return loaded < last.total && last.items.length ? loaded : undefined
     },
   })
+
+// The last 50 messages with one user, the newest first.
+export const messagesQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ['conversations', userId, 'messages'],
+    queryFn: async () =>
+      (await api.GET('/v1/conversations/{userId}/messages', { params: { path: { userId } } })).data ?? [],
+  })
