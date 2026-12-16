@@ -47,3 +47,23 @@ test('a listing that is not available links to Home', async ({ page }) => {
   await page.getByRole('main').getByRole('link', { name: 'Home' }).click()
   await expect(page).toHaveURL('/')
 })
+
+test('a guest is sent to Sign up by Write a message, and the owner does not see it', async ({ page }) => {
+  await page.route(`**/v1/listings/${listingId}`, (route) => route.fulfill({ json: listing }))
+  await page.route('**/v1/me', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{}' }),
+  )
+  await page.goto(`/listings/${listingId}`)
+  await expect(page.getByRole('link', { name: 'Write a message' })).toHaveAttribute(
+    'href',
+    `/sign-up?next=${encodeURIComponent(`/messages/${listing.specialist.id}`)}`,
+  )
+
+  await page.unroute('**/v1/me')
+  await page.route('**/v1/me', (route) =>
+    route.fulfill({ json: { ...listing.specialist, role: 'user', listing_id: listingId } }),
+  )
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('William')
+  await expect(page.getByRole('link', { name: 'Write a message' })).toBeHidden()
+})
