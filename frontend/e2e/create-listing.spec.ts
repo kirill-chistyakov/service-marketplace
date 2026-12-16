@@ -130,3 +130,19 @@ test('when the listing exists, Publish opens it', async ({ page }) => {
 
   await expect(page).toHaveURL(`/listings/${listingId}`)
 })
+
+test('after Publish, My listing in the header opens the new listing', async ({ page }) => {
+  await answerMe(page, user)
+  await page.route('**/v1/listings', (route) => route.fulfill({ status: 201, json: { id: listingId } }))
+  await page.goto('/listings/new')
+  const myListing = page.getByRole('banner').getByRole('link', { name: 'My listing' })
+  await expect(myListing).toHaveAttribute('href', '/listings/new')
+
+  await pick(page, 'Category', 'Plumbing')
+  await pick(page, 'City', 'Amsterdam')
+  await page.getByLabel('Service 1', { exact: true }).fill('Drain cleaning')
+  await page.getByLabel('Price 1, EUR').fill('110')
+  await page.getByRole('button', { name: 'Publish' }).click()
+
+  await expect(myListing).toHaveAttribute('href', `/listings/${listingId}`)
+})
