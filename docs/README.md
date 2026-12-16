@@ -29,7 +29,7 @@ The FR and NFR are also the acceptance criteria.
 
 ## Architect
 
-1. [System context](architecture/c4/1-system-context.md): C4 level 1
+1. [System Context](architecture/c4/1-system-context.md): C4 level 1
 2. [Container](architecture/c4/2-container.md): C4 level 2
 3. [Component](architecture/c4/3-component.md): C4 level 3
 4. [Data model](architecture/data-model.md): ER diagram, crow's foot

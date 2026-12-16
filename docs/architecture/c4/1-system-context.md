@@ -1,19 +1,19 @@
-# C4 level 1. System context diagram
+# C4 level 1. System Context diagram
 
-Who uses the system. There are no outside systems: the requirements need no email, SMS, or payments.
+Who uses the system. There are no external systems.
 
 ```mermaid
 flowchart LR
-    person([Person])
+    guest([Guest])
     client([Client])
     specialist([Specialist])
     moderator([Moderator])
     system[Service Marketplace]
 
-    person -->|"searches and views listings"| system
-    client -->|"messages specialists, writes reviews, recommends, saves favorites, sends reports"| system
+    guest -->|"searches and views listings"| system
+    client -->|"messages specialists, writes reviews, recommends, sends reports"| system
     specialist -->|"creates a listing, answers messages"| system
-    moderator -->|"checks reports, removes listings"| system
+    moderator -->|"checks reports, blocks specialists"| system
 ```
 
-Next level: [container diagram](2-container.md).
+Next level: [Container diagram](2-container.md).

@@ -6,10 +6,11 @@ One word, one meaning: in docs, design, and code.
 
 | Term | Meaning | Example |
 | --- | --- | --- |
+| Guest | A person who has not signed in | Victoria before sign up |
 | User | A person who signed up on the site | Victoria after sign up |
 | Client | A person who needs work done and pays for it | Needs a plumber for a broken tap |
 | Specialist | A person who does the work and gets paid for it | A plumber, an electrician, a cleaner |
-| Moderator | A person from our team who checks listings and reports, and removes what breaks the rules | Removes a fake listing |
+| Moderator | A person from our team who checks listings and reports, and blocks specialists who break the rules | Blocks a fake plumber |
 | Support | Our team that helps users with problems on the site | Helps a client who can't log in |
 
 ## Listing and trust
@@ -27,7 +28,6 @@ One word, one meaning: in docs, design, and code.
 | Term | Meaning | Example |
 | --- | --- | --- |
 | Category | A type of work | Plumbing, Electrical, Cleaning |
-| Favorite | A specialist the client saved to find again fast. Heart icon | The plumber who fixed the tap last year |
 | Message | A direct text between a client and a specialist | "Can you come today at 6?" |
 
 ## Economics

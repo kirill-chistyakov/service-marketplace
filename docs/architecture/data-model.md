@@ -16,8 +16,6 @@ erDiagram
     USER ||--o{ REVIEW : "writes"
     LISTING ||--o{ RECOMMENDATION : "receives"
     USER ||--o{ RECOMMENDATION : "gives"
-    LISTING ||--o{ FAVORITE : "saved in"
-    USER ||--o{ FAVORITE : "saves"
     LISTING ||--o{ REPORT : "gets"
     USER ||--o{ REPORT : "sends"
     USER ||--o{ SESSION : "signs in with"
@@ -38,6 +36,7 @@ erDiagram
         string messenger "optional"
         string password_hash
         string role "user or moderator"
+        datetime blocked_at "set by the moderator"
         datetime created_at "member since"
     }
     LISTING {
@@ -45,7 +44,7 @@ erDiagram
         uuid specialist_id FK "unique"
         string category FK
         string city FK
-        string status "active or removed"
+        string status "active or blocked"
         int recommendation_count
         datetime created_at
     }
@@ -75,11 +74,6 @@ erDiagram
         uuid user_id PK, FK
         datetime created_at
     }
-    FAVORITE {
-        uuid user_id PK, FK
-        uuid listing_id PK, FK
-        datetime created_at
-    }
     REPORT {
         uuid id PK
         uuid listing_id FK
@@ -96,10 +90,10 @@ erDiagram
 
 ### Decisions
 
-- **A specialist is a User who has a Listing.** One listing per specialist, so recommendations and favorites point to the listing.
+- **A specialist is a User who has a Listing.** One listing per specialist, so recommendations point to the listing.
 - **A message belongs to two users, not to a listing.** A client can write to a specialist without choosing a listing. The list of conversations is built from messages; if it gets slow, add a `conversations` table.
 - **`recommendation_count` is stored on the listing.** Search shows it for every result (FR-6) and must stay within 300 ms (NFR-3). It is updated in the same transaction that inserts the recommendation. The primary key of `recommendations` blocks duplicates (FR-13).
-- **Listings are never deleted.** The moderator sets `status = 'removed'` (FR-18).
+- **The moderator blocks a specialist, not a listing** (FR-16). Only specialists: reports are sent on listings. In one transaction: the specialist's `users.blocked_at` is set, their sessions are deleted, and the listing gets `status = 'blocked'`, so search keeps its index without a join. Nothing is deleted, and `phone UNIQUE` stops a second account on the same phone.
 - **Category and city are small reference tables.** People pick them from a list (FR-5), so the same city is always written the same way.
 - **Messages are the big table:** about 1.8 billion rows a year. They use a `bigint` id. One table is enough at the start; split it by month when it grows.
 - **A retry does not create a duplicate message.** The web app gives each message a `client_id`, and `UNIQUE (sender_id, client_id)` rejects a second copy.
@@ -120,6 +114,7 @@ CREATE TABLE users (
     messenger     text,                              -- optional (FR-2)
     password_hash text NOT NULL,
     role          text NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'moderator')),
+    blocked_at    timestamptz,                       -- FR-16: cannot sign in
     created_at    timestamptz NOT NULL DEFAULT now() -- member since
 );
 
@@ -128,7 +123,7 @@ CREATE TABLE listings (
     specialist_id        uuid NOT NULL UNIQUE REFERENCES users (id), -- one listing per specialist
     category             text NOT NULL REFERENCES categories (slug),
     city                 text NOT NULL REFERENCES cities (slug),
-    status               text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'removed')),
+    status               text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'blocked')),
     recommendation_count integer NOT NULL DEFAULT 0,
     created_at           timestamptz NOT NULL DEFAULT now()
 );
@@ -164,13 +159,6 @@ CREATE TABLE recommendations (
     user_id    uuid NOT NULL REFERENCES users (id),
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (listing_id, user_id)                -- FR-13: counted once per user
-);
-
-CREATE TABLE favorites (
-    user_id    uuid NOT NULL REFERENCES users (id),
-    listing_id uuid NOT NULL REFERENCES listings (id),
-    created_at timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, listing_id)                -- also serves "my favorites" (FR-15)
 );
 
 CREATE TABLE reports (
@@ -210,8 +198,7 @@ CREATE INDEX messages_recipient_idx ON messages (recipient_id, sent_at DESC);
 | Has the user written to the specialist | FR-10, FR-12 | `messages_pair_idx` |
 | Conversation history | FR-8 | `messages_pair_idx`, both directions |
 | Recommend twice | FR-13 | primary key of `recommendations` |
-| My favorites | FR-15 | primary key of `favorites` |
-| Reports on a listing | FR-17 | `reports_listing_idx` |
+| Reports on a listing | FR-15 | `reports_listing_idx` |
 | Sign in by phone | FR-1 | unique index on `users.phone` |
 | Check the session on every request | NFR-10 | primary key of `sessions` |
 
@@ -222,4 +209,4 @@ CREATE INDEX messages_recipient_idx ON messages (recipient_id, sent_at DESC);
 | Users | 10 million | about 10 GB |
 | Listings and services | 200,000 and about 1 million | under 1 GB |
 | Messages | 5 million a day | about 1.8 TB a year (NFR-6) |
-| Recommendations, reviews, favorites, reports | tens of millions of small rows | a few GB (estimate, not in NFR-6) |
+| Recommendations, reviews, reports | tens of millions of small rows | a few GB (estimate, not in NFR-6) |

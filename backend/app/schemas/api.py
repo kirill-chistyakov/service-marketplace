@@ -132,9 +132,6 @@ class Listing(BaseModel):
     recommended_by_me: Annotated[
         bool | None, Field(description='Only for a signed-in user. The button shows "Recommended" (FR-13).')
     ] = None
-    saved: Annotated[bool | None, Field(description='Only for a signed-in user. The button shows "Saved" (FR-14).')] = (
-        None
-    )
     reviews: list[Review]
 
 

@@ -4,23 +4,25 @@ What runs separately.
 
 ```mermaid
 flowchart LR
-    person([Person])
+    guest([Guest])
     client([Client])
     specialist([Specialist])
     moderator([Moderator])
 
     subgraph system[Service Marketplace]
-        web["Web app<br/>SPA: React, Vite, TypeScript, Tailwind"]
+        web["Web app<br/>SPA: TypeScript, React, Vite, Tailwind"]
         api["API<br/>Python, FastAPI, SQLAlchemy"]
         db[("Database<br/>PostgreSQL")]
     end
 
-    person --> web
+    guest --> web
     client --> web
     specialist --> web
     moderator --> web
-    web -->|"HTTPS, WebSocket"| api
-    api -->|"SQL"| db
+    web -->|HTTPS, WebSocket| api
+    api -->|SQL| db
+
+    style system fill:none,stroke-dasharray:5 5
 ```
 
-Next level: [component diagram](3-component.md).
+Next level: [Component diagram](3-component.md).

@@ -1,6 +1,6 @@
 # Web app
 
-Vite, React, TypeScript, Tailwind, [shadcn/ui](https://ui.shadcn.com), React Router, TanStack Query.
+TypeScript, React, Vite, Tailwind, [shadcn/ui](https://ui.shadcn.com), React Router, TanStack Query.
 
 ## Run
 

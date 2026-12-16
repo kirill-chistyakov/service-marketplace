@@ -44,8 +44,8 @@ Victoria sends a message:
 
 Billy fixes the tap. Victoria writes a review and recommends him. Now Billy has 48 recommendations.
 
-She taps the heart on his listing: Billy is in her favorites. Next time she does not search, she just writes to him.
+Next time she does not search: she opens Messages and writes to him.
 
 ## 6. Report
 
-Victoria's friend Ben was not so lucky. He paid 100 EUR upfront to another specialist, and the specialist never came. Ben sends a report. A moderator checks it, sees two more reports on the same listing, and removes the listing.
+Victoria's friend Ben was not so lucky. He paid 100 EUR upfront to another specialist, and the specialist never came. Ben sends a report. A moderator checks it, sees two more reports on the same listing, and blocks the specialist.

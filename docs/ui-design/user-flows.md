@@ -1,8 +1,8 @@
 # User flows
 
-How a person moves between screens to reach a goal. One flow for each group of [scenarios](../product/scenarios.md).
+How people move between screens to reach a goal. One flow for each group of [scenarios](../product/scenarios.md).
 
-Rectangle: a screen. Diamond: a choice. Oval: start or end. Arrow: what the person does. Dotted arrow: a step back.
+Rectangle: a screen. Diamond: a choice. Oval: start or end. Arrow: what they do. Dotted arrow: a step back.
 
 ## 1. Billy creates a listing (FR-1 to FR-3)
 
@@ -34,7 +34,7 @@ flowchart LR
     chat -->|agree on the time and the price| done([Deal])
 ```
 
-## 3. After the work (FR-9 to FR-15)
+## 3. After the work (FR-9 to FR-13)
 
 ```mermaid
 flowchart LR
@@ -43,12 +43,12 @@ flowchart LR
     wrote -->|no| error(["Shows: write to Billy first"])
     wrote -->|yes| review[Review form]
     review -->|sends the review| listing
-    listing -->|presses Recommend, taps the heart| done([Billy is in her favorites])
-    next([Next time]) --> favorites[Favorites]
-    favorites -->|picks Billy| chat[Conversation with Billy]
+    listing -->|presses Recommend| done([Billy has one more recommendation])
+    next([Next time]) --> inbox[Messages]
+    inbox -->|opens the conversation with Billy| chat[Conversation with Billy]
 ```
 
-## 4. Report (FR-16 to FR-18)
+## 4. Report (FR-14 to FR-16)
 
 ```mermaid
 flowchart LR
@@ -59,6 +59,6 @@ flowchart LR
     signin --> reports[Reports]
     reports -->|opens the listing| check[Listing with its reports]
     check --> fraud{Is it fraud?}
-    fraud -->|yes, presses Remove| removed([People stop seeing the listing])
+    fraud -->|yes, presses Block| blocked([The specialist cannot sign in, people stop seeing the listing])
     fraud -.->|no| reports
 ```

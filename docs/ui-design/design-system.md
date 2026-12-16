@@ -17,9 +17,9 @@ The web app is built from [shadcn/ui](https://ui.shadcn.com) components, without
 | Text field | Input | Sign up, Sign in, Create a listing |
 | Long text | Textarea | Review, report, message |
 | Field name and error under it | Form | Sign up, Sign in, Create a listing, review, report |
-| Specialist card, category tile | Card | Home, Search results, Favorites |
+| Specialist card, category tile | Card | Home, Search results |
 | Review and report | Dialog | Listing |
-| "Remove the listing?" | Alert Dialog | Listing with reports |
+| "Block Brad?" | Alert Dialog | Listing with reports |
 | Reports list | Table | Reports |
 | Error above a form | Alert | Sign in |
 | Short message in the corner | Sonner | All |

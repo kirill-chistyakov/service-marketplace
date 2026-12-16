@@ -2,7 +2,7 @@
 
 E-1 is the walking skeleton: the thinnest path from a page to the database. Each next epic is one module of the [API](../architecture/c4/3-component.md).
 
-Each user story is a vertical slice: table, API, and page. After it, a person can do something new. Its acceptance criteria are the requirements in brackets.
+Each user story is a vertical slice: table, API, and page. After it, people can do something new. Its acceptance criteria are the requirements in brackets.
 
 Inside a story, the frontend starts on a mock server made from the API file, and the backend builds the same endpoints at the same time.
 
@@ -36,7 +36,7 @@ A story is done when:
 
 ## E-1. Walking skeleton
 
-- **US-1.** As a person, I want to open the site and see the categories, so that I know what work I can find here.
+- **US-1.** As a guest, I want to open the site and see the categories, so that I know what work I can find here.
   - **T-1.** `backend` FastAPI project with ruff, mypy, pytest, `GET /livez`, and `GET /readyz`.
   - **T-2.** `backend` Alembic, the `categories` table with seed data, and `GET /v1/categories`. The models are generated from the API file.
   - **T-3.** `frontend` Vite project with React, TypeScript, Tailwind, shadcn/ui, ESLint, and Playwright. The API types are generated from the API file, the Prism mock runs from it.
@@ -54,8 +54,8 @@ A story is done when:
   - **T-11.** `frontend` Sign up page with the 409 and 422 texts. After it, back to where the user was.
   - **T-12.** `frontend` On 401, an action that needs an account opens Sign up.
 - **US-3.** As a user, I want to sign in and sign out, so that only I use my account (FR-1, NFR-10).
-  - **T-13.** `backend` `POST /v1/auth/sign-in` with 401 wrong phone or password, and `POST /v1/auth/sign-out` that ends the session.
-  - **T-14.** `frontend` Sign in page with the 401 text. After it, back to where the user was.
+  - **T-13.** `backend` `POST /v1/auth/sign-in` with 401 wrong phone or password and 403 blocked account, and `POST /v1/auth/sign-out` that ends the session.
+  - **T-14.** `frontend` Sign in page with the 401 and 403 texts. After it, back to where the user was.
   - **T-15.** `frontend` The header for a guest, a signed-in user, and the moderator, from `GET /v1/me`; Sign out.
 
 ## E-3. Listings
@@ -66,13 +66,13 @@ A story is done when:
   - **T-18.** `frontend` Create a listing page: category, city, service rows with Add a service and ×, Publish; the 409 and 422 states.
   - **T-19.** `frontend` My listing in the header opens the user's listing, or Create a listing if there is none.
 - **US-5.** As a client, I want to open a listing and see the services, prices, city, and contacts, so that I can decide to write (FR-7: reviews and recommendations come in E-6).
-  - **T-20.** `backend` `GET /v1/listings/{listingId}` with the services, the city, the specialist's contacts, and member since; 404 for a removed listing.
-  - **T-21.** `frontend` Listing page; the owner sees no buttons; 404 "This listing was removed." with a link to Home.
+  - **T-20.** `backend` `GET /v1/listings/{listingId}` with the services, the city, the specialist's contacts, and member since; 404 if the specialist is blocked.
+  - **T-21.** `frontend` Listing page; the owner sees no buttons; 404 "This listing is not available." with a link to Home.
 
 ## E-4. Search
 
 - **US-6.** As a client, I want to pick a category and a city and see the listings without signing in, so that I find a specialist in minutes (FR-4 to FR-6).
-  - **T-22.** `backend` `GET /v1/listings` by category and city: the most recommended first, 20 at a time, without removed listings.
+  - **T-22.** `backend` `GET /v1/listings` by category and city: the most recommended first, 20 at a time, without listings of blocked specialists.
   - **T-23.** `frontend` Home: city picker and Search, which works only when both category and city are picked.
   - **T-24.** `frontend` Search results page: cards, a new search, Show more, and "No specialists in this city yet."
 
@@ -96,19 +96,15 @@ A story is done when:
 - **US-10.** As a client, I want to recommend a specialist once, so that good specialists get more clients (FR-11 to FR-13).
   - **T-34.** `backend` `recommendations` table and `PUT /v1/listings/{listingId}/recommendation`: adds one to `recommendation_count` in the same transaction, 403 `no_messages`, a second time does not count; `recommended_by_me` in the listing.
   - **T-35.** `frontend` Recommend button: changes to "Recommended", the 403 text.
-- **US-11.** As a client, I want to save a specialist to my favorites, so that next time I write to them without a search (FR-14, FR-15).
-  - **T-36.** `backend` `favorites` table, `PUT /v1/me/favorites/{listingId}`, and `GET /v1/me/favorites`: the last saved first; `saved` in the listing.
-  - **T-37.** `frontend` Save button: changes to "Saved".
-  - **T-38.** `frontend` Favorites page: cards, Write a message, and "No saved specialists yet."
 
 ## E-7. Reports
 
-- **US-12.** As a user, I want to report fraud on a listing, so that the moderator checks it (FR-16).
-  - **T-39.** `backend` `reports` table and `POST /v1/listings/{listingId}/reports`: 422 wrong field.
-  - **T-40.** `frontend` Report this listing dialog with the 422 text and "The report is sent."
-- **US-13.** As the moderator, I want to see the reports on a listing and remove it, so that people stop seeing fraud (FR-17, FR-18).
-  - **T-41.** `backend` A command that makes a user the moderator.
-  - **T-42.** `backend` `GET /v1/reports`, the newest report first, and `GET /v1/listings/{listingId}/reports`, the oldest first; 403 for others.
-  - **T-43.** `backend` `POST /v1/listings/{listingId}/remove`: the listing leaves search and opens as 404.
-  - **T-44.** `frontend` Reports page: the table, Open, "No reports.", and the 403 text.
-  - **T-45.** `frontend` Listing with reports page: the reports, Remove listing with the confirm dialog, then back to Reports with "The listing is removed."
+- **US-11.** As a user, I want to report fraud on a listing, so that the moderator checks it (FR-14).
+  - **T-36.** `backend` `reports` table and `POST /v1/listings/{listingId}/reports`: 422 wrong field.
+  - **T-37.** `frontend` Report this listing dialog with the 422 text and "The report is sent."
+- **US-12.** As the moderator, I want to see the reports on a listing and block the specialist, so that people stop seeing fraud (FR-15, FR-16).
+  - **T-38.** `backend` A command that makes a user the moderator.
+  - **T-39.** `backend` `GET /v1/reports`, the newest report first, and `GET /v1/listings/{listingId}/reports`, the oldest first; 403 for others.
+  - **T-40.** `backend` `POST /v1/listings/{listingId}/block`: sets the specialist's `blocked_at`, ends their sessions; the listing leaves search and opens as 404.
+  - **T-41.** `frontend` Reports page: the table, Open, "No reports.", and the 403 text.
+  - **T-42.** `frontend` Listing with reports page: the reports, Block with the confirm dialog, then back to Reports with "The specialist is blocked."

@@ -91,6 +91,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '403':
+          description: '`blocked`: the moderator blocked this account (FR-16).'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /v1/auth/sign-out:
     post:
@@ -155,7 +161,7 @@ paths:
       tags: [Search]
       operationId: searchListings
       summary: Search listings by category and city (FR-4, FR-5, FR-6)
-      description: Works without sign in. The most recommended come first. Removed listings are not shown.
+      description: Works without sign in. The most recommended come first. Listings of blocked specialists are not shown.
       security: []
       parameters:
         - name: category
@@ -225,7 +231,7 @@ paths:
       tags: [Listings]
       operationId: getListing
       summary: Open a listing (FR-7)
-      description: Works without sign in. For a signed-in user, it also says if they recommended or saved the listing.
+      description: Works without sign in. For a signed-in user, it also says if they recommended the listing.
       security:
         - {}
         - session: []
@@ -292,7 +298,7 @@ paths:
     post:
       tags: [Reports]
       operationId: sendReport
-      summary: Send a report to the moderator (FR-16)
+      summary: Send a report to the moderator (FR-14)
       requestBody:
         required: true
         content:
@@ -311,7 +317,7 @@ paths:
     get:
       tags: [Reports]
       operationId: listReports
-      summary: All reports on a listing, for the moderator (FR-17)
+      summary: All reports on a listing, for the moderator (FR-15)
       responses:
         '200':
           description: Reports, oldest first.
@@ -328,17 +334,17 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /v1/listings/{listingId}/remove:
+  /v1/listings/{listingId}/block:
     parameters:
       - $ref: '#/components/parameters/ListingId'
     post:
       tags: [Reports]
-      operationId: removeListing
-      summary: Remove a listing, for the moderator (FR-18)
-      description: The listing is not deleted. It stops showing in search and returns 404 to people.
+      operationId: blockSpecialist
+      summary: Block the specialist of a listing, for the moderator (FR-16)
+      description: Nothing is deleted. The specialist is signed out and cannot sign in, and the listing stops showing in search and returns 404 to people.
       responses:
         '204':
-          description: Removed.
+          description: Blocked.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -350,8 +356,8 @@ paths:
     get:
       tags: [Reports]
       operationId: listReportedListings
-      summary: Listings with reports, for the moderator (FR-16)
-      description: Removed listings are not shown. The listing with the newest report comes first.
+      summary: Listings with reports, for the moderator (FR-14)
+      description: Listings of blocked specialists are not shown. The listing with the newest report comes first.
       responses:
         '200':
           description: Listings with reports.
@@ -365,38 +371,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-
-  /v1/me/favorites:
-    get:
-      tags: [Reviews]
-      operationId: listFavorites
-      summary: My favorites (FR-15)
-      responses:
-        '200':
-          description: Saved specialists, last saved first.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ListingCard'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-
-  /v1/me/favorites/{listingId}:
-    parameters:
-      - $ref: '#/components/parameters/ListingId'
-    put:
-      tags: [Reviews]
-      operationId: saveFavorite
-      summary: Save a specialist to favorites (FR-14)
-      responses:
-        '204':
-          description: Saved.
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
 
   /v1/conversations:
     get:
@@ -484,7 +458,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     NotFound:
-      description: '`not_found`: it does not exist or was removed.'
+      description: '`not_found`: it does not exist, or its specialist is blocked.'
       content:
         application/problem+json:
           schema:
@@ -699,9 +673,6 @@ components:
         recommended_by_me:
           type: boolean
           description: Only for a signed-in user. The button shows "Recommended" (FR-13).
-        saved:
-          type: boolean
-          description: Only for a signed-in user. The button shows "Saved" (FR-14).
         reviews:
           type: array
           items:
@@ -750,7 +721,7 @@ components:
           format: date-time
     ReportedListing:
       type: object
-      description: A listing with reports, for the moderator (FR-16).
+      description: A listing with reports, for the moderator (FR-14).
       required: [id, specialist_name, reports, last_report_at]
       properties:
         id:

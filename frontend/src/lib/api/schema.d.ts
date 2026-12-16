@@ -115,7 +115,7 @@ export interface paths {
         };
         /**
          * Search listings by category and city (FR-4, FR-5, FR-6)
-         * @description Works without sign in. The most recommended come first. Removed listings are not shown.
+         * @description Works without sign in. The most recommended come first. Listings of blocked specialists are not shown.
          */
         get: operations["searchListings"];
         put?: never;
@@ -138,7 +138,7 @@ export interface paths {
         };
         /**
          * Open a listing (FR-7)
-         * @description Works without sign in. For a signed-in user, it also says if they recommended or saved the listing.
+         * @description Works without sign in. For a signed-in user, it also says if they recommended the listing.
          */
         get: operations["getListing"];
         put?: never;
@@ -199,10 +199,10 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** All reports on a listing, for the moderator (FR-17) */
+        /** All reports on a listing, for the moderator (FR-15) */
         get: operations["listReports"];
         put?: never;
-        /** Send a report to the moderator (FR-16) */
+        /** Send a report to the moderator (FR-14) */
         post: operations["sendReport"];
         delete?: never;
         options?: never;
@@ -210,7 +210,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/listings/{listingId}/remove": {
+    "/v1/listings/{listingId}/block": {
         parameters: {
             query?: never;
             header?: never;
@@ -222,10 +222,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Remove a listing, for the moderator (FR-18)
-         * @description The listing is not deleted. It stops showing in search and returns 404 to people.
+         * Block the specialist of a listing, for the moderator (FR-16)
+         * @description Nothing is deleted. The specialist is signed out and cannot sign in, and the listing stops showing in search and returns 404 to people.
          */
-        post: operations["removeListing"];
+        post: operations["blockSpecialist"];
         delete?: never;
         options?: never;
         head?: never;
@@ -240,47 +240,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Listings with reports, for the moderator (FR-16)
-         * @description Removed listings are not shown. The listing with the newest report comes first.
+         * Listings with reports, for the moderator (FR-14)
+         * @description Listings of blocked specialists are not shown. The listing with the newest report comes first.
          */
         get: operations["listReportedListings"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/favorites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** My favorites (FR-15) */
-        get: operations["listFavorites"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/favorites/{listingId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                listingId: components["parameters"]["ListingId"];
-            };
-            cookie?: never;
-        };
-        get?: never;
-        /** Save a specialist to favorites (FR-14) */
-        put: operations["saveFavorite"];
         post?: never;
         delete?: never;
         options?: never;
@@ -432,8 +396,6 @@ export interface components {
             recommendations: number;
             /** @description Only for a signed-in user. The button shows "Recommended" (FR-13). */
             recommended_by_me?: boolean;
-            /** @description Only for a signed-in user. The button shows "Saved" (FR-14). */
-            saved?: boolean;
             reviews: components["schemas"]["Review"][];
         };
         NewText: {
@@ -458,7 +420,7 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description A listing with reports, for the moderator (FR-16). */
+        /** @description A listing with reports, for the moderator (FR-14). */
         ReportedListing: {
             /** Format: uuid */
             id: string;
@@ -510,7 +472,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description `not_found`: it does not exist or was removed. */
+        /** @description `not_found`: it does not exist, or its specialist is blocked. */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -605,6 +567,15 @@ export interface operations {
             };
             /** @description `wrong_credentials`: the phone or the password is wrong. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `blocked`: the moderator blocked this account (FR-16). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -883,7 +854,7 @@ export interface operations {
             422: components["responses"]["Invalid"];
         };
     };
-    removeListing: {
+    blockSpecialist: {
         parameters: {
             query?: never;
             header?: never;
@@ -894,7 +865,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Removed. */
+            /** @description Blocked. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -926,49 +897,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-        };
-    };
-    listFavorites: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Saved specialists, last saved first. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListingCard"][];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    saveFavorite: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                listingId: components["parameters"]["ListingId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Saved. */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
         };
     };
     listConversations: {

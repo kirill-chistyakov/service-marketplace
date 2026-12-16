@@ -4,7 +4,7 @@
 
 Context: the client fills in a long form to ask one question, then waits and doesn't know how long ([problem](../product/problem.md)). Here it works like a market: the client finds a specialist, checks the page and reviews, then calls or sends a message.
 
-Scope: accounts, listings, search by category and city, messages, reviews and recommendations, favorites, and reports to the moderator — details in the [scenarios](../product/scenarios.md), the [functional](../requirements/functional.md) and the [non-functional](../requirements/non-functional.md) requirements.
+Scope: accounts, listings, search by category and city, messages, reviews and recommendations, and reports to the moderator — details in the [scenarios](../product/scenarios.md), the [functional](../requirements/functional.md) and the [non-functional](../requirements/non-functional.md) requirements.
 
 ## Goals
 
@@ -26,9 +26,9 @@ Scope: accounts, listings, search by category and city, messages, reviews and re
 
 | File | What it shows |
 | --- | --- |
-| [System context](c4/1-system-context.md) | Who uses the system |
+| [System Context diagram](c4/1-system-context.md) | Who uses the system |
 | [Container diagram](c4/2-container.md) | What runs separately, and the technologies |
-| [Component diagram](c4/3-component.md) | The six modules inside the API |
+| [Component diagram](c4/3-component.md) | The six components inside the API |
 | [Data model](data-model.md) | Tables, indexes, and the database schema |
 | [Sequence diagrams](sequence-diagrams.md) | Two flows where something can go wrong |
 | [API](openapi.yaml) | Every request and answer between the web app and the API |

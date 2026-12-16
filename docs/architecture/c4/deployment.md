@@ -1,42 +1,30 @@
-# C4 deployment diagram
+# C4 Deployment diagram
 
-Where the containers run. Two servers: the app server runs the system in k3s, a Kubernetes for one server. The ops server keeps the backups and watches the app server from outside. If the app server is lost, the backups and the alerts stay.
+Where the containers run. Kubernetes runs the system on one server. Docker on a second server keeps the backups and watches the first, so they stay if the first server is lost.
 
 ```mermaid
 flowchart LR
     browser([Browser])
 
-    ci["GitHub Actions"]
-    ghcr[("GHCR<br/>Docker images")]
-
-    subgraph app["App server<br/>k3s"]
-        ingress["Ingress controller<br/>Traefik"]
-        certs["cert-manager<br/>Let's Encrypt"]
-        web["Web app<br/>nginx, static files"]
-        api["API<br/>FastAPI"]
-        db[("Database<br/>PostgreSQL, StatefulSet")]
-        otel["OpenTelemetry Collector"]
+    subgraph k8s["Kubernetes (k3s)"]
+        ingress[Ingress]
+        web["nginx<br/>Deployment"]
+        api["FastAPI<br/>Deployment"]
+        db[("PostgreSQL<br/>StatefulSet")]
     end
 
-    subgraph ops["Ops server<br/>Docker Compose"]
-        backups[("Backup storage<br/>pgBackRest")]
-        mon["Monitoring<br/>Prometheus, Grafana, Loki"]
+    subgraph docker[Docker]
+        backups[(Backups)]
+        mon["Monitoring<br/>Prometheus, Grafana"]
     end
 
-    browser -->|"HTTPS"| ingress
-    certs -->|"certificates"| ingress
-    ingress -->|"/"| web
-    ingress -->|"/v1"| api
-    api --> db
-    db -->|"backup every night, WAL every minute"| backups
-    ingress & api -->|"metrics, logs"| otel
-    otel -->|"metrics, logs"| mon
-    mon -->|"health checks"| app
-    ci -->|"images tagged by git SHA"| ghcr
-    ci -->|"helm upgrade"| app
-    ghcr -->|"images"| app
+    browser -->|HTTPS| ingress
+    ingress -->|/| web
+    ingress -->|/v1| api
+    api -->|SQL| db
+    db -->|backups every night| backups
+    k8s -->|metrics| mon
+    mon -->|health checks| k8s
 ```
 
-The system is one Helm chart: the web app and the API are Deployments, the database is a StatefulSet with its own disk.
-
-How this changes under more load: [design doc, scaling](../design-doc.md#scaling).
+The system is one Helm chart. The database StatefulSet has its own disk.
