@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import SESSION_COOKIE, CurrentUser, SessionDep, SessionToken
 from app.core.config import get_settings
 from app.core.problems import ProblemError
 from app.core.security import hash_password, verify_password
 from app.models import User
+from app.repositories.listings import ListingRepository
 from app.repositories.sessions import LIFETIME, SessionRepository
 from app.repositories.users import PhoneTakenError, UserRepository
 from app.schemas.api import Me, Role, SignIn, SignUp
@@ -12,13 +14,14 @@ from app.schemas.api import Me, Role, SignIn, SignUp
 router = APIRouter(prefix="/v1", tags=["Accounts"])
 
 
-def to_me(user: User) -> Me:
+async def to_me(user: User, session: AsyncSession) -> Me:
     return Me(
         id=user.id,
         first_name=user.first_name,
         last_name=user.last_name,
         role=Role(user.role),
         member_since=user.created_at,
+        listing_id=await ListingRepository(session).id_of(user.id),
     )
 
 
@@ -54,7 +57,7 @@ async def sign_up(body: SignUp, session: SessionDep, response: Response) -> Me:
     token = await SessionRepository(session).start(user.id)
     await session.commit()
     set_session_cookie(response, token)
-    return to_me(user)
+    return await to_me(user, session)
 
 
 @router.post("/auth/sign-in", operation_id="signIn", summary="Sign in (FR-1)", response_model_exclude_none=True)
@@ -68,7 +71,7 @@ async def sign_in(body: SignIn, session: SessionDep, response: Response) -> Me:
     token = await SessionRepository(session).start(user.id)
     await session.commit()
     set_session_cookie(response, token)
-    return to_me(user)
+    return await to_me(user, session)
 
 
 @router.post(
@@ -82,5 +85,5 @@ async def sign_out(_: CurrentUser, token: SessionToken, session: SessionDep, res
 
 
 @router.get("/me", operation_id="getMe", summary="The signed in user", response_model_exclude_none=True)
-async def get_me(user: CurrentUser) -> Me:
-    return to_me(user)
+async def get_me(user: CurrentUser, session: SessionDep) -> Me:
+    return await to_me(user, session)

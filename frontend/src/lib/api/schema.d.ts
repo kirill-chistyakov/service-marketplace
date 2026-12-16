@@ -346,7 +346,7 @@ export interface components {
             /** @example Fix a tap */
             name: string;
             /**
-             * @description Price in EUR cents.
+             * @description Price in EUR cents, up to 100 000 EUR.
              * @example 5000
              */
             price_cents: number;

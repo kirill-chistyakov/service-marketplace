@@ -575,11 +575,13 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '^[^\x00]+$'
           example: Fix a tap
         price_cents:
           type: integer
           minimum: 0
-          description: Price in EUR cents.
+          maximum: 10000000
+          description: Price in EUR cents, up to 100 000 EUR.
           example: 5000
 
     NewListing:
