@@ -505,10 +505,12 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '^[^\x00]+$'
         last_name:
           type: string
           minLength: 1
           maxLength: 100
+          pattern: '^[^\x00]+$'
         phone:
           type: string
           description: In E.164 format. Also the login.

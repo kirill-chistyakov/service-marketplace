@@ -91,6 +91,7 @@ jobs:
           uvx schemathesis@4.35.3 run ../docs/architecture/openapi.yaml
           --url http://localhost:8000
           --include-operation-id listCategories
+          --include-operation-id signUp
 
   infra:
     runs-on: ubuntu-latest
