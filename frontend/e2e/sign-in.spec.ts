@@ -20,12 +20,12 @@ test('sign in sends the phone without spaces and goes back to where the user was
     sent = route.request().postDataJSON()
     await route.continue()
   })
-  await page.goto('/sign-in?next=/listings/new')
+  await page.goto('/sign-in?next=/messages')
 
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await signIn(page)
 
-  await expect(page).toHaveURL('/listings/new')
+  await expect(page).toHaveURL('/messages')
   expect(sent).toEqual({ phone: '+31612345678', password: 'secret-123' })
 })
 
@@ -47,7 +47,7 @@ test('a blocked account shows its error', async ({ page }) => {
 })
 
 test('Sign up keeps where the user came from', async ({ page }) => {
-  await page.goto('/sign-in?next=/listings/new')
+  await page.goto('/sign-in?next=/messages')
 
-  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/sign-up?next=%2Flistings%2Fnew')
+  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/sign-up?next=%2Fmessages')
 })

@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router'
 
 import { PageError } from '@/components/layout/PageError'
 import { RootLayout } from '@/components/layout/RootLayout'
+import { CreateListingPage } from '@/pages/CreateListingPage'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -17,6 +18,7 @@ export const router = createBrowserRouter([
           { index: true, Component: HomePage },
           { path: 'sign-up', Component: SignUpPage },
           { path: 'sign-in', Component: SignInPage },
+          { path: 'listings/new', Component: CreateListingPage },
           { path: '*', Component: NotFoundPage },
         ],
       },
