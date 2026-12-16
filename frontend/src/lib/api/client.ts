@@ -10,7 +10,8 @@ export class ServerError extends Error {
   }
 }
 
-// A 401 answer: the action needs an account. /v1/me is left out: there 401 only means a guest.
+// A 401 answer: the action needs an account. Left out: /v1/me, where 401 means a guest,
+// sign in, where it means a wrong phone or password, and sign out, where the session already ended.
 export class UnauthorizedError extends Error {
   constructor() {
     super('Unauthorized')
@@ -18,12 +19,14 @@ export class UnauthorizedError extends Error {
   }
 }
 
+const notAnAction = new Set(['/v1/me', '/v1/auth/sign-in', '/v1/auth/sign-out'])
+
 export const api = createClient<paths>()
 
 api.use({
   onResponse({ response, schemaPath }) {
     if (response.status >= 500) throw new ServerError()
-    if (response.status === 401 && schemaPath !== '/v1/me') throw new UnauthorizedError()
+    if (response.status === 401 && !notAnAction.has(schemaPath)) throw new UnauthorizedError()
   },
   onError() {
     throw new ServerError()

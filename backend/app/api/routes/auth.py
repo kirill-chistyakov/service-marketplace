@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Response, status
 
-from app.api.deps import SESSION_COOKIE, CurrentUser, SessionDep
+from app.api.deps import SESSION_COOKIE, CurrentUser, SessionDep, SessionToken
 from app.core.config import get_settings
 from app.core.problems import ProblemError
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.models import User
 from app.repositories.sessions import LIFETIME, SessionRepository
 from app.repositories.users import PhoneTakenError, UserRepository
-from app.schemas.api import Me, Role, SignUp
+from app.schemas.api import Me, Role, SignIn, SignUp
 
 router = APIRouter(prefix="/v1", tags=["Accounts"])
 
@@ -55,6 +55,30 @@ async def sign_up(body: SignUp, session: SessionDep, response: Response) -> Me:
     await session.commit()
     set_session_cookie(response, token)
     return to_me(user)
+
+
+@router.post("/auth/sign-in", operation_id="signIn", summary="Sign in (FR-1)", response_model_exclude_none=True)
+async def sign_in(body: SignIn, session: SessionDep, response: Response) -> Me:
+    user = await UserRepository(session).by_phone(body.phone)
+    if not await verify_password(user.password_hash if user else None, body.password.get_secret_value()):
+        raise ProblemError(401, "wrong_credentials", "Wrong phone or password", "Wrong phone or password.")
+    assert user is not None
+    if user.blocked_at is not None:
+        raise ProblemError(403, "blocked", "Blocked", "This account is blocked.")
+    token = await SessionRepository(session).start(user.id)
+    await session.commit()
+    set_session_cookie(response, token)
+    return to_me(user)
+
+
+@router.post(
+    "/auth/sign-out", operation_id="signOut", summary="Sign out (NFR-10)", status_code=status.HTTP_204_NO_CONTENT
+)
+async def sign_out(_: CurrentUser, token: SessionToken, session: SessionDep, response: Response) -> None:
+    assert token is not None
+    await SessionRepository(session).end(token)
+    await session.commit()
+    response.delete_cookie(SESSION_COOKIE, httponly=True, secure=get_settings().cookie_secure, samesite="lax")
 
 
 @router.get("/me", operation_id="getMe", summary="The signed in user", response_model_exclude_none=True)

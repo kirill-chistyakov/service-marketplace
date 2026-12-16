@@ -3,7 +3,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Session, User
@@ -33,3 +33,6 @@ class SessionRepository:
             .join(Session, Session.user_id == User.id)
             .where(Session.id == _hash(token), Session.expires_at > datetime.now(UTC), User.blocked_at.is_(None))
         )
+
+    async def end(self, token: str) -> None:
+        await self._session.execute(delete(Session).where(Session.id == _hash(token)))

@@ -93,6 +93,8 @@ jobs:
           --include-operation-id listCategories
           --include-operation-id signUp
           --include-operation-id getMe
+          --include-operation-id signIn
+          --include-operation-id signOut
 
   infra:
     runs-on: ubuntu-latest

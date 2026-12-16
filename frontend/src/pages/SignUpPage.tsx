@@ -9,6 +9,7 @@ import { api } from '@/lib/api/client'
 import { meQuery } from '@/lib/api/queries'
 import type { components } from '@/lib/api/schema'
 import { nextPath, signInPath } from '@/lib/auth/next'
+import { cleanPhone } from '@/lib/auth/phone'
 
 type SignUp = components['schemas']['SignUp']
 type Field = keyof SignUp
@@ -63,8 +64,7 @@ export function SignUpPage() {
     signUp.mutate({
       first_name: text('first_name').trim(),
       last_name: text('last_name').trim(),
-      // People write phones with spaces and dashes; the API wants +31612345678.
-      phone: text('phone').replace(/[\s\-()]/g, ''),
+      phone: cleanPhone(text('phone')),
       password: text('password'),
     })
   }

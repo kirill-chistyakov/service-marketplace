@@ -97,6 +97,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '422':
+          $ref: '#/components/responses/Invalid'
 
   /v1/auth/sign-out:
     post:

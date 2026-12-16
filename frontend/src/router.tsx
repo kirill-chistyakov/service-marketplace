@@ -4,6 +4,7 @@ import { PageError } from '@/components/layout/PageError'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { SignInPage } from '@/pages/SignInPage'
 import { SignUpPage } from '@/pages/SignUpPage'
 
 export const router = createBrowserRouter([
@@ -15,6 +16,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, Component: HomePage },
           { path: 'sign-up', Component: SignUpPage },
+          { path: 'sign-in', Component: SignInPage },
           { path: '*', Component: NotFoundPage },
         ],
       },

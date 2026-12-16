@@ -1,19 +1,8 @@
 import hashlib
 
 from httpx import AsyncClient
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
 
-from tests.helpers import sign_up_body
-
-
-async def run_sql(database_url: str, sql: str, **params: object) -> object:
-    engine = create_async_engine(database_url)
-    async with engine.begin() as connection:
-        result = await connection.execute(text(sql), params)
-        value = result.scalar() if result.returns_rows else None
-    await engine.dispose()
-    return value
+from tests.helpers import run_sql, sign_up_body
 
 
 async def test_sign_up_sets_the_session_cookie(client: AsyncClient) -> None:
