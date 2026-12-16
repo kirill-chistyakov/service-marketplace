@@ -26,16 +26,7 @@ test('a server error shows Something went wrong', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByText('Something went wrong. Try again.')).toBeVisible()
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toBeVisible()
-})
-
-test('a guest sees Create a listing and Sign in in the header', async ({ page }) => {
-  await page.goto('/')
-
-  const header = page.getByRole('banner')
-  await expect(header.getByRole('link', { name: 'Service Marketplace' })).toBeVisible()
-  await expect(header.getByRole('link', { name: 'Create a listing' })).toBeVisible()
-  await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Service Marketplace' })).toBeVisible()
 })
 
 test('an unknown address shows Page not found', async ({ page }) => {

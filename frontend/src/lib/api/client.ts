@@ -11,7 +11,7 @@ export class ServerError extends Error {
 }
 
 // A 401 answer: the action needs an account. Left out: /v1/me, where 401 means a guest,
-// and sign in, where it means a wrong phone or password.
+// sign in, where it means a wrong phone or password, and sign out, where the session already ended.
 export class UnauthorizedError extends Error {
   constructor() {
     super('Unauthorized')
@@ -19,7 +19,7 @@ export class UnauthorizedError extends Error {
   }
 }
 
-const notAnAction = new Set(['/v1/me', '/v1/auth/sign-in'])
+const notAnAction = new Set(['/v1/me', '/v1/auth/sign-in', '/v1/auth/sign-out'])
 
 export const api = createClient<paths>()
 
