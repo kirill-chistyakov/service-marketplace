@@ -2,7 +2,14 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends, Request
+from fastapi.security import APIKeyCookie
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.problems import ProblemError
+from app.models import User
+from app.repositories.sessions import SessionRepository
+
+SESSION_COOKIE = "session"
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
@@ -11,3 +18,15 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+_session_cookie = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
+
+
+async def get_current_user(session: SessionDep, token: Annotated[str | None, Depends(_session_cookie)]) -> User:
+    user = await SessionRepository(session).user(token) if token else None
+    if user is None:
+        raise ProblemError(401, "unauthorized", "Not signed in", "Sign in or sign up first.")
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]

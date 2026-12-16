@@ -17,8 +17,8 @@ class Problem(BaseModel):
 
 
 class SignUp(BaseModel):
-    first_name: Annotated[str, Field(max_length=100, min_length=1)]
-    last_name: Annotated[str, Field(max_length=100, min_length=1)]
+    first_name: Annotated[str, Field(max_length=100, min_length=1, pattern="^[^\\x00]+$")]
+    last_name: Annotated[str, Field(max_length=100, min_length=1, pattern="^[^\\x00]+$")]
     phone: Annotated[
         str,
         Field(

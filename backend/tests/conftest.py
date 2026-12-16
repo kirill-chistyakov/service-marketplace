@@ -27,7 +27,7 @@ async def make_client(monkeypatch: pytest.MonkeyPatch, database_url: str) -> Asy
     monkeypatch.setenv("DATABASE_URL", database_url)
     get_settings.cache_clear()
     async with LifespanManager(app) as manager:
-        async with AsyncClient(transport=ASGITransport(manager.app), base_url="http://test") as client:
+        async with AsyncClient(transport=ASGITransport(manager.app), base_url="https://test") as client:
             yield client
     get_settings.cache_clear()
 
