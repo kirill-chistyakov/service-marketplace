@@ -95,6 +95,8 @@ jobs:
           --include-operation-id getMe
           --include-operation-id signIn
           --include-operation-id signOut
+          --include-operation-id listCities
+          --include-operation-id createListing
 
   infra:
     runs-on: ubuntu-latest

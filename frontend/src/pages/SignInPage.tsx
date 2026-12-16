@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { TextField } from '@/components/form/TextField'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api/client'
 import { meQuery } from '@/lib/api/queries'
 import { nextPath, signUpPath } from '@/lib/auth/next'
@@ -48,17 +49,25 @@ export function SignInPage() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={onSubmit} className="space-y-4">
-          <TextField name="phone" label="Phone" type="tel" autoComplete="tel" placeholder="+31 6 1234 5678" />
-          <TextField name="password" label="Password" type="password" autoComplete="current-password" />
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <Button type="submit" className="w-full" disabled={signIn.isPending}>
-            Sign in
-          </Button>
+        <form noValidate onSubmit={onSubmit}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="phone">Phone</FieldLabel>
+              <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="+31 6 1234 5678" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input id="password" name="password" type="password" autoComplete="current-password" />
+            </Field>
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <Button type="submit" className="w-full" disabled={signIn.isPending}>
+              Sign in
+            </Button>
+          </FieldGroup>
         </form>
         <p className="mt-4 text-center text-sm">
           No account?{' '}

@@ -7,6 +7,11 @@ export const categoriesQuery = queryOptions({
   queryFn: async () => (await api.GET('/v1/categories')).data ?? [],
 })
 
+export const citiesQuery = queryOptions({
+  queryKey: ['cities'],
+  queryFn: async () => (await api.GET('/v1/cities')).data ?? [],
+})
+
 // The signed-in user, or null for a guest.
 export const meQuery = queryOptions({
   queryKey: ['me'],

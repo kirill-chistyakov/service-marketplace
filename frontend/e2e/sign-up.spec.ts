@@ -21,13 +21,13 @@ test('sign up sends the phone without spaces and goes back to where the user was
     sent = route.request().postDataJSON()
     await route.continue()
   })
-  await page.goto('/sign-up?next=/listings/new')
+  await page.goto('/sign-up?next=/messages')
 
   await expect(page.getByRole('heading', { name: 'Sign up' })).toBeVisible()
   await fillForm(page)
   await page.getByRole('button', { name: 'Sign up' }).click()
 
-  await expect(page).toHaveURL('/listings/new')
+  await expect(page).toHaveURL('/messages')
   expect(sent).toEqual({ first_name: 'Victoria', last_name: 'Smith', phone: '+31612345678', password: 'secret-123' })
 })
 
@@ -41,7 +41,7 @@ test('without next, sign up goes to Home', async ({ page }) => {
 
 test('a taken phone shows the error under Phone with a link to Sign in', async ({ page }) => {
   await page.route('**/v1/auth/sign-up', (route) => route.fulfill(problem(409, 'phone_taken')))
-  await page.goto('/sign-up?next=/listings/new')
+  await page.goto('/sign-up?next=/messages')
   await fillForm(page)
   await page.getByRole('button', { name: 'Sign up' }).click()
 
@@ -50,7 +50,7 @@ test('a taken phone shows the error under Phone with a link to Sign in', async (
   await expect(phone).toHaveAccessibleDescription('An account with this phone already exists. Sign in')
   await expect(
     page.getByText('An account with this phone already exists.').getByRole('link', { name: 'Sign in' }),
-  ).toHaveAttribute('href', '/sign-in?next=%2Flistings%2Fnew')
+  ).toHaveAttribute('href', '/sign-in?next=%2Fmessages')
 })
 
 test('a wrong field shows its error under that field', async ({ page }) => {

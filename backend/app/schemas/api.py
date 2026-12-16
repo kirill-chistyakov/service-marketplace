@@ -53,8 +53,10 @@ class Option(BaseModel):
 
 
 class Service(BaseModel):
-    name: Annotated[str, Field(examples=["Fix a tap"], max_length=100, min_length=1)]
-    price_cents: Annotated[int, Field(description="Price in EUR cents.", examples=[5000], ge=0)]
+    name: Annotated[str, Field(examples=["Fix a tap"], max_length=100, min_length=1, pattern="^[^\\x00]+$")]
+    price_cents: Annotated[
+        int, Field(description="Price in EUR cents, up to 100 000 EUR.", examples=[5000], ge=0, le=10000000)
+    ]
 
 
 class NewListing(BaseModel):
