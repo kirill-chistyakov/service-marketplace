@@ -431,6 +431,8 @@ paths:
                   $ref: '#/components/schemas/Message'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
 
 components:
   securitySchemes:

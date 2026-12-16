@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,3 +23,15 @@ class MessageRepository:
         )
         assert message is not None
         return message
+
+    async def between(self, me: uuid.UUID, other: uuid.UUID, before: int | None, limit: int) -> list[Message]:
+        """Messages of one conversation, the newest first."""
+        query = select(Message).where(
+            or_(
+                and_(Message.sender_id == me, Message.recipient_id == other),
+                and_(Message.sender_id == other, Message.recipient_id == me),
+            )
+        )
+        if before is not None:
+            query = query.where(Message.id < before)
+        return list(await self._session.scalars(query.order_by(Message.id.desc()).limit(limit)))

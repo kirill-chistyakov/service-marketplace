@@ -3,17 +3,34 @@ import uuid
 from collections import defaultdict
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Path, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.api.deps import SESSION_COOKIE
+from app.api.deps import SESSION_COOKIE, CurrentUser, SessionDep
 from app.models import User
 from app.repositories.messages import MessageRepository
 from app.repositories.sessions import SessionRepository
 from app.schemas.api import Message
 
 router = APIRouter(tags=["Messages"])
+
+
+@router.get(
+    "/v1/conversations/{userId}/messages",
+    operation_id="listMessages",
+    summary="Messages with one user (FR-8)",
+)
+async def list_messages(
+    other_id: Annotated[uuid.UUID, Path(alias="userId")],
+    user: CurrentUser,
+    session: SessionDep,
+    before: Annotated[int | None, Query(ge=-(2**63), le=2**63 - 1)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[Message]:
+    rows = await MessageRepository(session).between(user.id, other_id, before, limit)
+    return [Message.model_validate(row, from_attributes=True) for row in rows]
+
 
 # The open WebSockets of each signed-in user. One API pod holds them all; with more pods,
 # Redis Pub/Sub carries message.new between them (design doc, x10).

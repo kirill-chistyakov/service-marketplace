@@ -99,6 +99,7 @@ jobs:
           --include-operation-id createListing
           --include-operation-id getListing
           --include-operation-id searchListings
+          --include-operation-id listMessages
 
   infra:
     runs-on: ubuntu-latest
