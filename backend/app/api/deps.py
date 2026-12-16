@@ -22,7 +22,10 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 _session_cookie = APIKeyCookie(name=SESSION_COOKIE, auto_error=False)
 
 
-async def get_current_user(session: SessionDep, token: Annotated[str | None, Depends(_session_cookie)]) -> User:
+SessionToken = Annotated[str | None, Depends(_session_cookie)]
+
+
+async def get_current_user(session: SessionDep, token: SessionToken) -> User:
     user = await SessionRepository(session).user(token) if token else None
     if user is None:
         raise ProblemError(401, "unauthorized", "Not signed in", "Sign in or sign up first.")
