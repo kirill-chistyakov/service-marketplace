@@ -92,6 +92,7 @@ jobs:
           --url http://localhost:8000
           --include-operation-id listCategories
           --include-operation-id signUp
+          --include-operation-id getMe
 
   infra:
     runs-on: ubuntu-latest
