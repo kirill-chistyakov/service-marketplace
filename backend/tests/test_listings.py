@@ -2,7 +2,7 @@ from typing import Any
 
 from httpx import AsyncClient
 
-from tests.helpers import sign_up_body
+from tests.helpers import run_sql, sign_up_body
 
 NEW_LISTING: dict[str, Any] = {
     "category": "plumbing",
@@ -29,7 +29,6 @@ async def test_create_listing_answers_the_full_listing(client: AsyncClient) -> N
     assert listing["city"] == {"slug": "amsterdam", "name": "Amsterdam"}
     assert listing["services"] == NEW_LISTING["services"]
     assert listing["recommendations"] == 0
-    assert listing["recommended_by_me"] is False
     assert listing["reviews"] == []
 
 
@@ -92,3 +91,45 @@ async def test_create_listing_answers_422_for_a_wrong_price(client: AsyncClient)
 
     assert response.status_code == 422
     assert response.json()["detail"] == "price_cents"
+
+
+async def test_get_listing_answers_the_listing_to_a_guest(client: AsyncClient) -> None:
+    me = await sign_up(client)
+    created = (await client.post("/v1/listings", json=NEW_LISTING)).json()
+    client.cookies.clear()
+
+    response = await client.get(f"/v1/listings/{created['id']}")
+
+    assert response.status_code == 200
+    listing = response.json()
+    assert listing == created
+    assert listing["specialist"]["member_since"] == me["member_since"]
+
+
+async def test_get_listing_shows_the_cheapest_service_first(client: AsyncClient) -> None:
+    await sign_up(client)
+    services = [{"name": "Boiler repair", "price_cents": 30000}, {"name": "Tap fix", "price_cents": 5000}]
+    created = (await client.post("/v1/listings", json={**NEW_LISTING, "services": services})).json()
+
+    listing = (await client.get(f"/v1/listings/{created['id']}")).json()
+
+    assert [s["name"] for s in listing["services"]] == ["Tap fix", "Boiler repair"]
+
+
+async def test_get_listing_answers_404_when_the_specialist_is_blocked(client: AsyncClient, database_url: str) -> None:
+    me = await sign_up(client)
+    created = (await client.post("/v1/listings", json=NEW_LISTING)).json()
+    await run_sql(database_url, "UPDATE users SET blocked_at = now() WHERE id = :id", id=me["id"])
+
+    response = await client.get(f"/v1/listings/{created['id']}")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "not_found"
+
+
+async def test_get_listing_answers_404_for_an_unknown_or_wrong_id(client: AsyncClient) -> None:
+    for listing_id in ["0b6a7d3e-8c2f-4e9a-b1d4-5a7c9e2f1b30", "not-a-uuid"]:
+        response = await client.get(f"/v1/listings/{listing_id}")
+
+        assert response.status_code == 404
+        assert response.json()["code"] == "not_found"

@@ -1,14 +1,24 @@
 import uuid
+from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Category, City, Listing, Service
+from app.models import Category, City, Listing, Service, User
 
 
 class ListingExistsError(Exception):
     pass
+
+
+@dataclass
+class ListingView:
+    listing: Listing
+    specialist: User
+    category: Category
+    city: City
+    services: list[Service]
 
 
 class ListingRepository:
@@ -36,3 +46,21 @@ class ListingRepository:
             service.listing_id = listing.id
         self._session.add_all(services)
         await self._session.flush()
+
+    async def view(self, listing_id: uuid.UUID) -> ListingView | None:
+        """The listing with all it shows, if its specialist is not blocked."""
+        row = (
+            await self._session.execute(
+                select(Listing, User, Category, City)
+                .join(User, User.id == Listing.specialist_id)
+                .join(Category, Category.slug == Listing.category)
+                .join(City, City.slug == Listing.city)
+                .where(Listing.id == listing_id, User.blocked_at.is_(None))
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        services = await self._session.scalars(
+            select(Service).where(Service.listing_id == listing_id).order_by(Service.price_cents, Service.name)
+        )
+        return ListingView(*row, services=list(services))
