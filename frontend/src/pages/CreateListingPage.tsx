@@ -3,10 +3,11 @@ import { XIcon } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 
-import { SelectField } from '@/components/form/SelectField'
-import { TextField } from '@/components/form/TextField'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { api } from '@/lib/api/client'
 import { categoriesQuery, citiesQuery, meQuery } from '@/lib/api/queries'
 import { signUpPath } from '@/lib/auth/next'
@@ -41,6 +42,10 @@ function firstWrongField(
   if (services.some((service) => !service.name)) return 'name'
   if (services.some((service) => Number.isNaN(service.price_cents) || service.price_cents > 10_000_000)) return 'price'
 }
+
+// Select shows the name of the picked slug.
+const toItems = (options: { slug: string; name: string }[]) =>
+  options.map((option) => ({ value: option.slug, label: option.name }))
 
 let nextKey = 1
 const emptyRow = (): Row => ({ key: nextKey++, name: '', price: '' })
@@ -111,80 +116,116 @@ export function CreateListingPage() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <form noValidate onSubmit={onSubmit} className="space-y-4">
-          <SelectField
-            label="Category"
-            placeholder="Pick a category"
-            options={categories}
-            value={category}
-            onChange={(value) => {
-              setCategory(value)
-              setError(undefined)
-            }}
-            error={errorFor('category')}
-          />
-          <SelectField
-            label="City"
-            placeholder="Pick a city"
-            options={cities}
-            value={city}
-            onChange={(value) => {
-              setCity(value)
-              setError(undefined)
-            }}
-            error={errorFor('city')}
-          />
-          <fieldset className="space-y-3">
-            <legend className="mb-2 text-sm font-medium">Services</legend>
-            {rows.map((row, index) => (
-              <div key={row.key} className="flex items-end gap-2">
-                <div className="flex-1">
-                  <TextField
-                    name="name"
-                    label={`Service ${index + 1}`}
-                    hideLabel
+        <form noValidate onSubmit={onSubmit}>
+          <FieldGroup>
+            <Field data-invalid={!!errorFor('category')}>
+              <FieldLabel htmlFor="category">Category</FieldLabel>
+              <Select
+                items={toItems(categories)}
+                value={category}
+                onValueChange={(value) => {
+                  setCategory(value)
+                  setError(undefined)
+                }}
+              >
+                <SelectTrigger
+                  id="category"
+                  className="w-full"
+                  aria-invalid={!!errorFor('category')}
+                  aria-describedby="category-error"
+                >
+                  <SelectValue placeholder="Pick a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((option) => (
+                    <SelectItem key={option.slug} value={option.slug}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError id="category-error">{errorFor('category')}</FieldError>
+            </Field>
+            <Field data-invalid={!!errorFor('city')}>
+              <FieldLabel htmlFor="city">City</FieldLabel>
+              <Select
+                items={toItems(cities)}
+                value={city}
+                onValueChange={(value) => {
+                  setCity(value)
+                  setError(undefined)
+                }}
+              >
+                <SelectTrigger
+                  id="city"
+                  className="w-full"
+                  aria-invalid={!!errorFor('city')}
+                  aria-describedby="city-error"
+                >
+                  <SelectValue placeholder="Pick a city" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cities.map((option) => (
+                    <SelectItem key={option.slug} value={option.slug}>
+                      {option.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError id="city-error">{errorFor('city')}</FieldError>
+            </Field>
+            <FieldSet>
+              <FieldLegend variant="label">Services</FieldLegend>
+              {rows.map((row, index) => (
+                <div key={row.key} className="flex items-center gap-2">
+                  <FieldLabel htmlFor={`service-${row.key}`} className="sr-only">
+                    Service {index + 1}
+                  </FieldLabel>
+                  <Input
+                    id={`service-${row.key}`}
                     placeholder="Drain cleaning"
                     value={row.name}
                     onChange={(event) => setRow(row.key, { name: event.target.value })}
                   />
-                </div>
-                <div className="flex w-32 items-center gap-2">
-                  <TextField
-                    name="price"
-                    label={`Price ${index + 1}, EUR`}
-                    hideLabel
+                  <FieldLabel htmlFor={`price-${row.key}`} className="sr-only">
+                    Price {index + 1}, EUR
+                  </FieldLabel>
+                  <Input
+                    id={`price-${row.key}`}
                     placeholder="110"
                     inputMode="decimal"
+                    className="w-24"
                     value={row.price}
                     onChange={(event) => setRow(row.key, { price: event.target.value })}
                   />
                   <span className="text-sm" aria-hidden>
                     EUR
                   </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove service ${index + 1}`}
+                    onClick={() => setRows((rows) => rows.filter((other) => other.key !== row.key))}
+                  >
+                    <XIcon />
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove service ${index + 1}`}
-                  onClick={() => setRows((rows) => rows.filter((other) => other.key !== row.key))}
-                >
-                  <XIcon />
-                </Button>
-              </div>
-            ))}
-            {(errorFor('services') ?? errorFor('name') ?? errorFor('price')) && (
-              <p role="alert" className="text-sm text-destructive">
-                {errorFor('services') ?? errorFor('name') ?? errorFor('price')}
-              </p>
-            )}
-            <Button type="button" variant="outline" onClick={() => setRows((rows) => [...rows, emptyRow()])}>
-              Add a service
+              ))}
+              <FieldError>{errorFor('services') ?? errorFor('name') ?? errorFor('price')}</FieldError>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-fit"
+                onClick={() => setRows((rows) => [...rows, emptyRow()])}
+              >
+                Add a service
+              </Button>
+            </FieldSet>
+            <Button type="submit" className="w-full" disabled={publish.isPending}>
+              Publish
             </Button>
-          </fieldset>
-          <Button type="submit" className="w-full" disabled={publish.isPending}>
-            Publish
-          </Button>
+          </FieldGroup>
         </form>
       </CardContent>
     </Card>

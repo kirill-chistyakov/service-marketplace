@@ -16,7 +16,7 @@ The web app is built from [shadcn/ui](https://ui.shadcn.com) components, without
 | Category and city list | Select | Home, Search results, Create a listing |
 | Text field | Input | Sign up, Sign in, Create a listing |
 | Long text | Textarea | Review, report, message |
-| Field name and error under it | Form | Sign up, Sign in, Create a listing, review, report |
+| Field name and error under it | Field | Sign up, Sign in, Create a listing, review, report |
 | Specialist card, category tile | Card | Home, Search results |
 | Review and report | Dialog | Listing |
 | "Block Brad?" | Alert Dialog | Listing with reports |
