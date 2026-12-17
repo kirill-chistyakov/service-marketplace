@@ -413,6 +413,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             author_id: string;
+            author_name: string;
             text: string;
             /** Format: date-time */
             created_at: string;
@@ -422,6 +423,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             specialist_name: string;
+            category: components["schemas"]["Option"];
+            city: components["schemas"]["Option"];
             /** @example 3 */
             reports: number;
             /** Format: date-time */

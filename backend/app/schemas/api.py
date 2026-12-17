@@ -100,6 +100,7 @@ class Review(BaseModel):
 class Report(BaseModel):
     id: UUID
     author_id: UUID
+    author_name: str
     text: str
     created_at: AwareDatetime
 
@@ -107,6 +108,8 @@ class Report(BaseModel):
 class ReportedListing(BaseModel):
     id: UUID
     specialist_name: str
+    category: Option
+    city: Option
     reports: Annotated[int, Field(examples=[3])]
     last_report_at: AwareDatetime
 

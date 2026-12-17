@@ -39,3 +39,12 @@ async def get_current_user(user: OptionalUser) -> User:
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+async def get_moderator(user: CurrentUser) -> User:
+    if user.role != "moderator":
+        raise ProblemError(403, "forbidden", "Forbidden", "Only the moderator can see this page.")
+    return user
+
+
+Moderator = Annotated[User, Depends(get_moderator)]
