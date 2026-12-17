@@ -54,3 +54,17 @@ export const conversationsQuery = queryOptions({
   queryKey: ['conversations'],
   queryFn: async () => (await api.GET('/v1/conversations')).data ?? [],
 })
+
+// Listings with reports, the newest report first. Only for the moderator.
+export const reportedListingsQuery = queryOptions({
+  queryKey: ['reports'],
+  queryFn: async () => (await api.GET('/v1/reports')).data ?? [],
+})
+
+// All reports on a listing, the oldest first. Only for the moderator.
+export const reportsQuery = (listingId: string) =>
+  queryOptions({
+    queryKey: ['reports', listingId],
+    queryFn: async () =>
+      (await api.GET('/v1/listings/{listingId}/reports', { params: { path: { listingId } } })).data ?? [],
+  })

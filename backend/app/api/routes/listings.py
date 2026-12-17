@@ -2,9 +2,10 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Response, status
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, OptionalUser, SessionDep
+from app.api.deps import CurrentUser, Moderator, OptionalUser, SessionDep
 from app.core.problems import ProblemError, invalid_request
 from app.models import Listing as ListingRow
 from app.models import Report as ReportRow
@@ -12,7 +13,9 @@ from app.models import Review as ReviewRow
 from app.models import Service as ServiceRow
 from app.models import User
 from app.repositories.listings import ListingExistsError, ListingRepository
+from app.repositories.reports import ReportRepository
 from app.repositories.reviews import ReviewRepository
+from app.repositories.sessions import SessionRepository
 from app.schemas.api import (
     Listing,
     ListingCard,
@@ -20,6 +23,7 @@ from app.schemas.api import (
     NewListing,
     NewText,
     Option,
+    Report,
     Review,
     Service,
     Specialist,
@@ -154,7 +158,48 @@ async def send_report(
     view = await ListingRepository(session).view(_listing_id(listing_id))
     if view is None:
         raise _not_found()
-    session.add(ReportRow(listing_id=view.listing.id, author_id=user.id, text=text))
+    await ReportRepository(session).add(ReportRow(listing_id=view.listing.id, author_id=user.id, text=text))
+    await session.commit()
+
+
+@router.get(
+    "/{listingId}/reports",
+    operation_id="listReports",
+    summary="All reports on a listing, for the moderator (FR-15)",
+    tags=["Reports"],
+)
+async def list_reports(
+    listing_id: Annotated[str, Path(alias="listingId")], _: Moderator, session: SessionDep
+) -> list[Report]:
+    view = await ListingRepository(session).view(_listing_id(listing_id))
+    if view is None:
+        raise _not_found()
+    return [
+        Report(
+            id=report.id, author_id=report.author_id, author_name=name, text=report.text, created_at=report.created_at
+        )
+        for report, name in await ReportRepository(session).of_listing(view.listing.id)
+    ]
+
+
+@router.post(
+    "/{listingId}/block",
+    operation_id="blockSpecialist",
+    summary="Block the specialist of a listing, for the moderator (FR-16)",
+    tags=["Reports"],
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+async def block_specialist(
+    listing_id: Annotated[str, Path(alias="listingId")], _: Moderator, session: SessionDep
+) -> None:
+    view = await ListingRepository(session).view(_listing_id(listing_id))
+    if view is None:
+        raise _not_found()
+    # Nothing is deleted: the specialist cannot sign in, and the listing stops showing.
+    view.specialist.blocked_at = func.now()
+    view.listing.status = "blocked"
+    await SessionRepository(session).end_all(view.specialist.id)
     await session.commit()
 
 

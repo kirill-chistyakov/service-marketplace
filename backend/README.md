@@ -10,6 +10,8 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
+To make a user the moderator: `uv run python -m app.make_moderator +31612345678`.
+
 ## Change the code
 
 - **API models.** `app/schemas/api.py` is generated from the [API file](../docs/architecture/openapi.yaml). Do not edit it by hand: change the API file and run `uv run datamodel-codegen`.

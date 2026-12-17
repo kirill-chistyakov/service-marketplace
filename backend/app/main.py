@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import auth, categories, cities, health, listings, messages
+from app.api.routes import auth, categories, cities, health, listings, messages, reports
 from app.core.config import get_settings
 from app.core.db import create_engine, create_sessionmaker
 from app.core.problems import add_problem_handlers
@@ -24,4 +24,5 @@ app.include_router(cities.router)
 app.include_router(listings.router)
 app.include_router(auth.router)
 app.include_router(messages.router)
+app.include_router(reports.router)
 add_problem_handlers(app)

@@ -5,8 +5,10 @@ import { RootLayout } from '@/components/layout/RootLayout'
 import { CreateListingPage } from '@/pages/CreateListingPage'
 import { HomePage } from '@/pages/HomePage'
 import { ListingPage } from '@/pages/ListingPage'
+import { ListingReportsPage } from '@/pages/ListingReportsPage'
 import { MessagesPage } from '@/pages/MessagesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { SearchResultsPage } from '@/pages/SearchResultsPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SignUpPage } from '@/pages/SignUpPage'
@@ -26,6 +28,8 @@ export const router = createBrowserRouter([
           { path: 'listings/:listingId', Component: ListingPage },
           { path: 'messages', Component: MessagesPage },
           { path: 'messages/:userId', Component: MessagesPage },
+          { path: 'reports', Component: ReportsPage },
+          { path: 'reports/:listingId', Component: ListingReportsPage },
           { path: '*', Component: NotFoundPage },
         ],
       },
