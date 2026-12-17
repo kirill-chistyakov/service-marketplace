@@ -13,3 +13,11 @@ export function messageTime(sentAt: string, now = new Date()) {
   if (now.getTime() - date.getTime() < 6 * 86_400_000) return date.toLocaleDateString('en-US', { weekday: 'short' })
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
+
+// Today "Today, 9:40 AM", earlier "Dec 9".
+export function reportTime(createdAt: string, now = new Date()) {
+  const date = new Date(createdAt)
+  if (date.toDateString() === now.toDateString())
+    return `Today, ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}

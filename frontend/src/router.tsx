@@ -7,6 +7,7 @@ import { HomePage } from '@/pages/HomePage'
 import { ListingPage } from '@/pages/ListingPage'
 import { MessagesPage } from '@/pages/MessagesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { SearchResultsPage } from '@/pages/SearchResultsPage'
 import { SignInPage } from '@/pages/SignInPage'
 import { SignUpPage } from '@/pages/SignUpPage'
@@ -26,6 +27,7 @@ export const router = createBrowserRouter([
           { path: 'listings/:listingId', Component: ListingPage },
           { path: 'messages', Component: MessagesPage },
           { path: 'messages/:userId', Component: MessagesPage },
+          { path: 'reports', Component: ReportsPage },
           { path: '*', Component: NotFoundPage },
         ],
       },
