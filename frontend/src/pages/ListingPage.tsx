@@ -1,13 +1,17 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { listingQuery } from '@/lib/api/queries'
+import { listingQuery, meQuery } from '@/lib/api/queries'
+import { signUpPath } from '@/lib/auth/next'
 import { price, standing } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 export function ListingPage() {
   const { listingId = '' } = useParams()
   const { data: listing } = useSuspenseQuery(listingQuery(listingId))
+  const { data: me } = useSuspenseQuery(meQuery)
 
   if (!listing) {
     return (
@@ -63,6 +67,18 @@ export function ListingPage() {
         </section>
       </div>
       <Card className="h-fit">
+        {me?.id !== specialist.id && (
+          <CardContent>
+            {/* A guest goes to Sign up first, then comes back to the conversation. */}
+            <Link
+              to={me ? `/messages/${specialist.id}` : signUpPath(`/messages/${specialist.id}`)}
+              state={{ name: specialist.first_name }}
+              className={cn(buttonVariants(), 'w-full')}
+            >
+              Write a message
+            </Link>
+          </CardContent>
+        )}
         <CardHeader>
           <CardTitle>
             <h2>Contacts</h2>

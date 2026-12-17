@@ -16,15 +16,16 @@ info:
     picks the text to show by `code`.
 
     **Messages** go over a WebSocket at `/v1/ws`. OpenAPI does not describe
-    WebSocket, so its events are listed here. The fields are the same as in
-    the `Message` and `Problem` schemas.
+    WebSocket, so its events are listed here. Each event is a JSON object with
+    the event name in `event` and the fields below. The fields are the same as
+    in the `Message` and `Problem` schemas.
 
     | Event | Direction | Fields |
     | --- | --- | --- |
     | `message.send` | web app to API | `client_id`, `recipient_id`, `text` |
     | `message.sent` | API to web app | `id`, `client_id`, `sent_at` |
     | `message.new` | API to web app | a `Message` |
-    | `error` | API to web app | a `Problem`, for example `code: session_expired` |
+    | `error` | API to web app | a `Problem`: `session_expired`, `invalid_message`, or `not_saved`, with `client_id` when it is about one message |
 
 tags:
   - name: Accounts
@@ -430,6 +431,8 @@ paths:
                   $ref: '#/components/schemas/Message'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
 
 components:
   securitySchemes:
