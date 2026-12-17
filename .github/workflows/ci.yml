@@ -106,6 +106,7 @@ jobs:
           --include-operation-id sendReport
           --include-operation-id listReportedListings
           --include-operation-id listReports
+          --include-operation-id blockSpecialist
 
   infra:
     runs-on: ubuntu-latest

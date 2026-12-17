@@ -2,6 +2,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Response, status
+from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, Moderator, OptionalUser, SessionDep
@@ -14,6 +15,7 @@ from app.models import User
 from app.repositories.listings import ListingExistsError, ListingRepository
 from app.repositories.reports import ReportRepository
 from app.repositories.reviews import ReviewRepository
+from app.repositories.sessions import SessionRepository
 from app.schemas.api import (
     Listing,
     ListingCard,
@@ -178,6 +180,27 @@ async def list_reports(
         )
         for report, name in await ReportRepository(session).of_listing(view.listing.id)
     ]
+
+
+@router.post(
+    "/{listingId}/block",
+    operation_id="blockSpecialist",
+    summary="Block the specialist of a listing, for the moderator (FR-16)",
+    tags=["Reports"],
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+)
+async def block_specialist(
+    listing_id: Annotated[str, Path(alias="listingId")], _: Moderator, session: SessionDep
+) -> None:
+    view = await ListingRepository(session).view(_listing_id(listing_id))
+    if view is None:
+        raise _not_found()
+    # Nothing is deleted: the specialist cannot sign in, and the listing stops showing.
+    view.specialist.blocked_at = func.now()
+    view.listing.status = "blocked"
+    await SessionRepository(session).end_all(view.specialist.id)
+    await session.commit()
 
 
 def _text(body: NewText) -> str:

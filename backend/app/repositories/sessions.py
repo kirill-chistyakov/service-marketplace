@@ -36,3 +36,6 @@ class SessionRepository:
 
     async def end(self, token: str) -> None:
         await self._session.execute(delete(Session).where(Session.id == _hash(token)))
+
+    async def end_all(self, user_id: uuid.UUID) -> None:
+        await self._session.execute(delete(Session).where(Session.user_id == user_id))
