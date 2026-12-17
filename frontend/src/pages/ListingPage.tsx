@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
+import { Recommend } from '@/components/listing/Recommend'
 import { WriteReview } from '@/components/listing/WriteReview'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -79,7 +80,7 @@ export function ListingPage() {
       </div>
       <Card className="h-fit">
         {me?.id !== specialist.id && (
-          <CardContent>
+          <CardContent className="space-y-2">
             {/* A guest goes to Sign up first, then comes back to the conversation. */}
             <Link
               to={me ? `/messages/${specialist.id}` : signUpPath(`/messages/${specialist.id}`)}
@@ -88,6 +89,20 @@ export function ListingPage() {
             >
               Write a message
             </Link>
+            {me ? (
+              <Recommend
+                listingId={listing.id}
+                specialistName={specialist.first_name}
+                recommended={!!listing.recommended_by_me}
+              />
+            ) : (
+              <Link
+                to={signUpPath(`/listings/${listing.id}`)}
+                className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}
+              >
+                Recommend
+              </Link>
+            )}
           </CardContent>
         )}
         <CardHeader>
