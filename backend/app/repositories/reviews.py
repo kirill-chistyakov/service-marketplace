@@ -1,9 +1,10 @@
 import uuid
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Message, Review, User
+from app.models import Listing, Message, Recommendation, Review, User
 
 
 class ReviewRepository:
@@ -31,3 +32,21 @@ class ReviewRepository:
             .order_by(Review.created_at.desc(), Review.id)
         )
         return [(review, name) for review, name in rows]
+
+    async def recommend(self, listing_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """FR-11, FR-13: one recommendation from a user, and the count goes up only for a new one."""
+        added = await self._session.scalar(
+            insert(Recommendation)
+            .values(listing_id=listing_id, user_id=user_id)
+            .on_conflict_do_nothing()
+            .returning(Recommendation.user_id)
+        )
+        if added is not None:
+            await self._session.execute(
+                update(Listing)
+                .where(Listing.id == listing_id)
+                .values(recommendation_count=Listing.recommendation_count + 1)
+            )
+
+    async def recommended(self, listing_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        return await self._session.get(Recommendation, (listing_id, user_id)) is not None

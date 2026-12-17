@@ -102,6 +102,8 @@ async def test_get_listing_answers_the_listing_to_a_guest(client: AsyncClient) -
 
     assert response.status_code == 200
     listing = response.json()
+    # Only a signed-in user gets recommended_by_me.
+    assert created.pop("recommended_by_me") is False
     assert listing == created
     assert listing["specialist"]["member_since"] == me["member_since"]
 
