@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser, OptionalUser, SessionDep
 from app.core.problems import ProblemError, invalid_request
 from app.models import Listing as ListingRow
+from app.models import Report as ReportRow
 from app.models import Review as ReviewRow
 from app.models import Service as ServiceRow
 from app.models import User
@@ -104,10 +105,7 @@ async def get_listing(
 async def write_review(
     listing_id: Annotated[str, Path(alias="listingId")], body: NewText, user: CurrentUser, session: SessionDep
 ) -> Review:
-    # Only spaces is no review, and PostgreSQL cannot keep a NUL character.
-    text = body.text.strip()
-    if not text or "\x00" in text:
-        raise invalid_request("text")
+    text = _text(body)
     view = await ListingRepository(session).view(_listing_id(listing_id))
     if view is None:
         raise _not_found()
@@ -139,6 +137,33 @@ async def recommend(
         raise _no_messages(view.specialist.first_name)
     await reviews.recommend(view.listing.id, user.id)
     await session.commit()
+
+
+@router.post(
+    "/{listingId}/reports",
+    operation_id="sendReport",
+    summary="Send a report to the moderator (FR-14)",
+    tags=["Reports"],
+    status_code=status.HTTP_201_CREATED,
+    response_class=Response,
+)
+async def send_report(
+    listing_id: Annotated[str, Path(alias="listingId")], body: NewText, user: CurrentUser, session: SessionDep
+) -> None:
+    text = _text(body)
+    view = await ListingRepository(session).view(_listing_id(listing_id))
+    if view is None:
+        raise _not_found()
+    session.add(ReportRow(listing_id=view.listing.id, author_id=user.id, text=text))
+    await session.commit()
+
+
+def _text(body: NewText) -> str:
+    # Only spaces says nothing, and PostgreSQL cannot keep a NUL character.
+    text = body.text.strip()
+    if not text or "\x00" in text:
+        raise invalid_request("text")
+    return text
 
 
 def _no_messages(first_name: str) -> ProblemError:
