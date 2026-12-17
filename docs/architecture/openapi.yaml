@@ -749,6 +749,10 @@ components:
           format: uuid
         user_name:
           type: string
+        listing_id:
+          type: string
+          format: uuid
+          description: The other user's listing, if they have one. Open listing opens it.
         last_message:
           $ref: '#/components/schemas/Message'
 

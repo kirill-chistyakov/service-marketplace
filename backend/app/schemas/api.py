@@ -138,4 +138,7 @@ class Listing(BaseModel):
 class Conversation(BaseModel):
     user_id: UUID
     user_name: str
+    listing_id: Annotated[
+        UUID | None, Field(description="The other user's listing, if they have one. Open listing opens it.")
+    ] = None
     last_message: Message

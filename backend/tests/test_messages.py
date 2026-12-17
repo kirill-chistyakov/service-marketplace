@@ -54,3 +54,36 @@ async def test_messages_answer_401_for_a_guest(client: AsyncClient) -> None:
     response = await client.get(f"/v1/conversations/{uuid4()}/messages")
 
     assert response.status_code == 401
+
+
+async def test_conversations_come_with_the_last_message_the_newest_first(
+    client: AsyncClient, database_url: str
+) -> None:
+    billy = await sign_up(client)
+    tom = await sign_up(client)
+    await client.post(
+        "/v1/listings",
+        json={"category": "plumbing", "city": "amsterdam", "services": [{"name": "Fix a tap", "price_cents": 5000}]},
+    )
+    tom_listing = (await client.get("/v1/me")).json()["listing_id"]
+    victoria = await sign_up(client)
+    await add_messages(database_url, victoria, tom, 2)
+    await add_messages(database_url, billy, victoria, 1)
+    await add_messages(database_url, tom, billy, 1)
+
+    response = await client.get("/v1/conversations")
+
+    assert response.status_code == 200
+    conversations = response.json()
+    assert [c["user_id"] for c in conversations] == [billy, tom]
+    assert conversations[0]["user_name"] == "Victoria Smith"
+    assert conversations[0]["last_message"]["text"] == f"{billy[:4]} 0"
+    assert "listing_id" not in conversations[0]
+    assert conversations[1]["last_message"]["text"] == f"{victoria[:4]} 1"
+    assert conversations[1]["listing_id"] == tom_listing
+
+
+async def test_conversations_answer_401_for_a_guest(client: AsyncClient) -> None:
+    response = await client.get("/v1/conversations")
+
+    assert response.status_code == 401
