@@ -17,10 +17,16 @@ function problem(status: number, code: string, detail?: string) {
 
 test('sign up sends the phone without spaces and goes back to where the user was', async ({ page }) => {
   let sent: unknown
+  let user: unknown
   await page.route('**/v1/auth/sign-up', async (route) => {
     sent = route.request().postDataJSON()
-    await route.continue()
+    const response = await route.fetch()
+    user = await response.json()
+    await route.fulfill({ response })
   })
+  // The mock has no session: after sign up, /v1/me answers with the new user.
+  await page.route('**/v1/me', (route) => route.fulfill(user ? { json: user } : problem(401, 'unauthorized')))
+  await page.route('**/v1/conversations', (route) => route.fulfill({ json: [] }))
   await page.goto('/sign-up?next=/messages')
 
   await expect(page.getByRole('heading', { name: 'Sign up' })).toBeVisible()
