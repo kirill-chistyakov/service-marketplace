@@ -2,13 +2,26 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.problems import ProblemError, invalid_request
 from app.models import Listing as ListingRow
+from app.models import Review as ReviewRow
 from app.models import Service as ServiceRow
 from app.repositories.listings import ListingExistsError, ListingRepository
-from app.schemas.api import Listing, ListingCard, ListingPage, NewListing, Option, Service, Specialist
+from app.repositories.reviews import ReviewRepository
+from app.schemas.api import (
+    Listing,
+    ListingCard,
+    ListingPage,
+    NewListing,
+    NewText,
+    Option,
+    Review,
+    Service,
+    Specialist,
+)
 
 router = APIRouter(prefix="/v1/listings", tags=["Listings"])
 
@@ -65,7 +78,7 @@ async def create_listing(body: NewListing, user: CurrentUser, session: SessionDe
     except ListingExistsError:
         raise ProblemError(409, "listing_exists", "Listing exists", "You already have a listing.") from None
     await session.commit()
-    return await _listing(listings, row.id)
+    return await _listing(session, row.id)
 
 
 @router.get(
@@ -75,22 +88,52 @@ async def create_listing(body: NewListing, user: CurrentUser, session: SessionDe
     response_model_exclude_none=True,
 )
 async def get_listing(listing_id: Annotated[str, Path(alias="listingId")], session: SessionDep) -> Listing:
+    return await _listing(session, _listing_id(listing_id))
+
+
+@router.post(
+    "/{listingId}/reviews",
+    operation_id="writeReview",
+    summary="Write a review (FR-9, FR-10)",
+    tags=["Reviews"],
+    status_code=status.HTTP_201_CREATED,
+)
+async def write_review(
+    listing_id: Annotated[str, Path(alias="listingId")], body: NewText, user: CurrentUser, session: SessionDep
+) -> Review:
+    # Only spaces is no review, and PostgreSQL cannot keep a NUL character.
+    text = body.text.strip()
+    if not text or "\x00" in text:
+        raise invalid_request("text")
+    view = await ListingRepository(session).view(_listing_id(listing_id))
+    if view is None:
+        raise _not_found()
+    reviews = ReviewRepository(session)
+    if not await reviews.wrote_to(user.id, view.specialist.id):
+        raise ProblemError(403, "no_messages", "No messages", f"Write to {view.specialist.first_name} first.")
+    row = ReviewRow(listing_id=view.listing.id, author_id=user.id, text=text)
+    await reviews.add(row)
+    await session.commit()
+    return Review(id=row.id, author_name=user.first_name, text=row.text, created_at=row.created_at)
+
+
+def _listing_id(listing_id: str) -> uuid.UUID:
     # A path that is not a UUID names no listing, so it is 404 like any other.
     try:
-        listing_uuid = uuid.UUID(listing_id)
+        return uuid.UUID(listing_id)
     except ValueError:
         raise _not_found() from None
-    return await _listing(ListingRepository(session), listing_uuid)
 
 
 def _not_found() -> ProblemError:
     return ProblemError(404, "not_found", "Not found", "This listing is not available.")
 
 
-async def _listing(listings: ListingRepository, listing_id: uuid.UUID) -> Listing:
-    view = await listings.view(listing_id)
+async def _listing(session: AsyncSession, listing_id: uuid.UUID) -> Listing:
+    view = await ListingRepository(session).view(listing_id)
     if view is None:
         raise _not_found()
+    reviews = await ReviewRepository(session).of_listing(listing_id)
     return Listing(
         id=view.listing.id,
         specialist=Specialist(
@@ -104,5 +147,8 @@ async def _listing(listings: ListingRepository, listing_id: uuid.UUID) -> Listin
         city=Option(slug=view.city.slug, name=view.city.name),
         services=[Service(name=s.name, price_cents=s.price_cents) for s in view.services],
         recommendations=view.listing.recommendation_count,
-        reviews=[],
+        reviews=[
+            Review(id=review.id, author_name=name, text=review.text, created_at=review.created_at)
+            for review, name in reviews
+        ],
     )

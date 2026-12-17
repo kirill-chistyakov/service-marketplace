@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
+import { WriteReview } from '@/components/listing/WriteReview'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { listingQuery, meQuery } from '@/lib/api/queries'
@@ -49,9 +50,19 @@ export function ListingPage() {
           </ul>
         </section>
         <section className="space-y-2" aria-labelledby="reviews">
-          <h2 id="reviews" className="text-lg font-semibold">
-            Reviews
-          </h2>
+          <div className="flex items-start justify-between gap-2">
+            <h2 id="reviews" className="text-lg font-semibold">
+              Reviews
+            </h2>
+            {/* A guest goes to Sign up first. The owner does not review their own listing. */}
+            {!me ? (
+              <Link to={signUpPath(`/listings/${listing.id}`)} className={buttonVariants({ variant: 'outline' })}>
+                Write a review
+              </Link>
+            ) : (
+              me.id !== specialist.id && <WriteReview listingId={listing.id} specialistName={specialist.first_name} />
+            )}
+          </div>
           {listing.reviews.length ? (
             <ul className="space-y-3">
               {listing.reviews.map((review) => (
