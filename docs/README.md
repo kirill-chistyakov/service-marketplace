@@ -1,4 +1,4 @@
-# Software development life cycle
+# Software Development Life Cycle
 
 Each role starts when the one before it is done.
 
@@ -9,7 +9,7 @@ Each role starts when the one before it is done.
 | 3 | Architect | [architecture/design-doc.md](architecture/design-doc.md) |
 | 4 | Designer | [ui-design/](ui-design/) |
 | 5 | Team Lead | [planning/backlog.md](planning/backlog.md) |
-| 6 | Developer | [backend/](../backend/), [frontend/](../frontend/), tests |
+| 6 | Engineer | [backend/](../backend/), [frontend/](../frontend/), tests |
 | 7 | DevOps | [infra/](../infra/) |
 | 8 | QA | Checks against the FR and NFR |
 | 9 | Founder (demo) | [README.md](../README.md) |

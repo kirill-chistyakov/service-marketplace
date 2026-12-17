@@ -1,12 +1,12 @@
 # C4 Deployment diagram
 
-Where the containers run. Kubernetes runs the system on one server. Docker on a second server keeps the backups and watches the first, so they stay if the first server is lost.
+Where the containers run. Kubernetes runs the system locally in k3d. Docker keeps the backups and watches it.
 
 ```mermaid
 flowchart LR
     browser([Browser])
 
-    subgraph k8s["Kubernetes (k3s)"]
+    subgraph k8s["Kubernetes (k3d)"]
         ingress[Ingress]
         web["nginx<br/>Deployment"]
         api["FastAPI<br/>Deployment"]
@@ -18,7 +18,7 @@ flowchart LR
         mon["Monitoring<br/>Prometheus, Grafana"]
     end
 
-    browser -->|HTTPS| ingress
+    browser -->|HTTP| ingress
     ingress -->|/| web
     ingress -->|/v1| api
     api -->|SQL| db

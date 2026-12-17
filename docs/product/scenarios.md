@@ -12,7 +12,7 @@ William does not need to look for clients: they find him, see his prices, and wr
 
 ## 2. Victoria searches
 
-Monday, 8:00 AM. The tap in Victoria's bathroom is leaking. She opens the site and picks the category Plumbing and her city. No sign up.
+Monday, 8:00 AM. The tap in Victoria's bathroom is leaking. She opens the website and picks the category Plumbing and her city. No sign up.
 
 > **Plumbing | Amsterdam | 38 specialists**\
 > **William** | 47 recommendations | Member since 2023 | Leak repair: 150 EUR\
@@ -27,7 +27,7 @@ She opens William's listing and reads the reviews:
 > "Came in one hour, fixed the tap."\
 > "Good work, but came 30 minutes late."
 
-William is 20 EUR more than Tom, but 47 clients recommend him, and he has been on the site for 3 years.\
+William is 20 EUR more than Tom, but 47 clients recommend him, and he has been on the website for 3 years.\
 That is enough for Victoria.
 
 ## 4. Message and deal

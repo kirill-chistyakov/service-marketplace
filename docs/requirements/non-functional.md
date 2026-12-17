@@ -19,7 +19,7 @@ Expected users:
 
 - 10 million clients
 - 200,000 specialists
-- 1 million people use the site each day
+- 1 million people use the website each day
 
 1 million people × 20 actions a day / 86,400 seconds ≈ 230 requests per second. At the busiest hour, about 5 times more: about 1,200.
 
@@ -60,4 +60,4 @@ Messages hold deals. One hour of lost data is about 200,000 messages.
 
 ## Compatibility
 
-- **NFR-17.** The site shall work in the last 2 versions of Chrome, Safari, Firefox, and Edge, on desktop.
+- **NFR-17.** The website shall work in the last 2 versions of Chrome, Safari, Firefox, and Edge, on desktop.

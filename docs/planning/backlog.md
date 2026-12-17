@@ -12,7 +12,7 @@ Tasks are numbered T-1, T-2, and so on, across the whole backlog. Each task is o
 
 - **M1. Main path (Must):** E-1 to E-5. Billy creates a listing, Victoria finds him and writes to him.
 - **M2. All features (Should):** E-6 and E-7.
-- **M3. Deployed:** the site works on the server in k3s. Its tasks come at the DevOps stage.
+- **M3. Deployed:** the website works locally in k3d.
 
 Critical path, the longest chain where each epic needs the one before: E-1 -> E-2 -> E-3 -> E-5 -> E-6. E-4 goes at the same time as E-5, and E-7 at the same time as E-6.
 
@@ -36,7 +36,7 @@ A story is done when:
 
 ## E-1. Walking skeleton
 
-- **US-1.** As a guest, I want to open the site and see the categories, so that I know what work I can find here.
+- **US-1.** As a guest, I want to open the website and see the categories, so that I know what work I can find here.
   - **T-1.** `backend` FastAPI project with ruff, mypy, pytest, `GET /livez`, and `GET /readyz`.
   - **T-2.** `backend` Alembic, the `categories` table with seed data, and `GET /v1/categories`. The models are generated from the API file.
   - **T-3.** `frontend` Vite project with React, TypeScript, Tailwind, shadcn/ui, ESLint, and Playwright. The API types are generated from the API file, the Prism mock runs from it.

@@ -16,11 +16,11 @@ Scope: accounts, listings, search by category and city, messages, reviews and re
 
 ## Non-goals
 
-- **Payments.** The client and the specialist agree on the deal and pay outside the site.
+- **Payments.** The client and the specialist agree on the deal and pay outside the website.
 - **Email, SMS, and push notifications.**
 - **Search by free text.** Only by category and city.
 - **Click statistics and the premium plan.** Later features.
-- **Phones.** No mobile app, and the site is made for desktop (NFR-17).
+- **Phones.** No mobile app, and the website is made for desktop (NFR-17).
 
 ## Design
 
@@ -32,13 +32,13 @@ Scope: accounts, listings, search by category and city, messages, reviews and re
 | [Data model](data-model.md) | Tables, indexes, and the database schema |
 | [Sequence diagrams](sequence-diagrams.md) | Sending a message |
 | [API](openapi.yaml) | Every request and answer between the web app and the API |
-| [Deployment diagram](c4/deployment.md) | The servers and what runs on each |
+| [Deployment diagram](c4/deployment.md) | What runs locally and where |
 
 ## Cross-cutting concerns
 
 ### Scaling
 
-The first version runs on one server. Before the data reaches about 100 GB (about three weeks at the NFR-6 load), add a standby database: with more data, a restore takes longer than 30 minutes (NFR-8).
+The first version runs locally. Before the data reaches about 100 GB (about three weeks at the NFR-6 load), add a standby database: with more data, a restore takes longer than 30 minutes (NFR-8).
 
 Scale cube axes: X: copies, Y: split by function, Z: split the data.
 
@@ -74,13 +74,13 @@ Grafana sends alerts to the operator's phone. The main dashboard shows the four 
 
 - **Pull request:** GitHub Actions runs the linters, the type checks, and the tests.
 - **Merge to main:** GitHub Actions builds Docker images tagged by the git SHA, pushes them to GHCR, and runs `helm upgrade`.
-- **Rolling update:** Kubernetes starts the new pods, then stops the old ones, so the site does not stop.
+- **Rolling update:** Kubernetes starts the new pods, then stops the old ones, so the website does not stop.
 - **Migrations:** Alembic runs them before the new pods start. Add in one release, remove in the next, so the old pods keep working (expand and contract).
 - **Rollback:** `helm rollback` starts the previous images.
 
 #### Backups
 
-Once a month, restore the backup on a test server to check that it works. So if the main database fails, we can restore it for real.
+Once a month, restore the backup locally to check that it works. So if the main database fails, we can restore it for real.
 
 ### Security
 
