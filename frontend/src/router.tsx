@@ -2,10 +2,10 @@ import { createBrowserRouter } from 'react-router'
 
 import { PageError } from '@/components/layout/PageError'
 import { RootLayout } from '@/components/layout/RootLayout'
-import { ConversationPage } from '@/pages/ConversationPage'
 import { CreateListingPage } from '@/pages/CreateListingPage'
 import { HomePage } from '@/pages/HomePage'
 import { ListingPage } from '@/pages/ListingPage'
+import { MessagesPage } from '@/pages/MessagesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { SearchResultsPage } from '@/pages/SearchResultsPage'
 import { SignInPage } from '@/pages/SignInPage'
@@ -24,7 +24,8 @@ export const router = createBrowserRouter([
           { path: 'sign-in', Component: SignInPage },
           { path: 'listings/new', Component: CreateListingPage },
           { path: 'listings/:listingId', Component: ListingPage },
-          { path: 'messages/:userId', Component: ConversationPage },
+          { path: 'messages', Component: MessagesPage },
+          { path: 'messages/:userId', Component: MessagesPage },
           { path: '*', Component: NotFoundPage },
         ],
       },

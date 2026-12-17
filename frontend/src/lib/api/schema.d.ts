@@ -431,6 +431,11 @@ export interface components {
             /** Format: uuid */
             user_id: string;
             user_name: string;
+            /**
+             * Format: uuid
+             * @description The other user's listing, if they have one. Open listing opens it.
+             */
+            listing_id?: string;
             last_message: components["schemas"]["Message"];
         };
         Message: {

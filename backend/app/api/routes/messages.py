@@ -11,9 +11,27 @@ from app.api.deps import SESSION_COOKIE, CurrentUser, SessionDep
 from app.models import User
 from app.repositories.messages import MessageRepository
 from app.repositories.sessions import SessionRepository
-from app.schemas.api import Message
+from app.schemas.api import Conversation, Message
 
 router = APIRouter(tags=["Messages"])
+
+
+@router.get(
+    "/v1/conversations",
+    operation_id="listConversations",
+    summary="My conversations, each with its last message (FR-8)",
+    response_model_exclude_none=True,
+)
+async def list_conversations(user: CurrentUser, session: SessionDep) -> list[Conversation]:
+    return [
+        Conversation(
+            user_id=other.id,
+            user_name=f"{other.first_name} {other.last_name}",
+            listing_id=listing_id,
+            last_message=Message.model_validate(message, from_attributes=True),
+        )
+        for message, other, listing_id in await MessageRepository(session).last_of_each(user.id)
+    ]
 
 
 @router.get(

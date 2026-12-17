@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useMemo } from 'react'
 
-import { meQuery, messagesQuery } from '@/lib/api/queries'
+import { conversationsQuery, meQuery, messagesQuery } from '@/lib/api/queries'
 import { SocketContext } from '@/lib/messages/context'
 import { type Message, MessageSocket } from '@/lib/messages/socket'
 
@@ -14,10 +14,19 @@ export function MessageSocketProvider({ children }: { children: ReactNode }) {
   const socket = useMemo(() => {
     if (!myId) return null
     // Sent and new messages go to the top of their conversation: the history is the newest first.
-    const add = (other: string, message: Message) =>
+    const add = (other: string, message: Message) => {
       queryClient.setQueryData(messagesQuery(other).queryKey, (old) =>
         old && !old.some((saved) => saved.id === message.id) ? [message, ...old] : old,
       )
+      // The conversation goes to the top of the list. A new one comes with the API, which knows the name.
+      const conversations = queryClient.getQueryData(conversationsQuery.queryKey)
+      const known = conversations?.find((conversation) => conversation.user_id === other)
+      if (!known) return queryClient.invalidateQueries({ queryKey: conversationsQuery.queryKey, exact: true })
+      queryClient.setQueryData(conversationsQuery.queryKey, [
+        { ...known, last_message: message },
+        ...conversations!.filter((conversation) => conversation !== known),
+      ])
+    }
     return new MessageSocket(myId, {
       onSent: (message) => add(message.recipient_id, message),
       onNew: (message) => add(message.sender_id, message),
