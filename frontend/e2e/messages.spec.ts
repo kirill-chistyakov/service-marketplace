@@ -1,0 +1,88 @@
+import { expect, type Page, test } from '@playwright/test'
+
+const me = {
+  id: '6f1c0a52-3b7e-4c1d-9a35-1f8e2b7c4d10',
+  first_name: 'Victoria',
+  last_name: 'Smith',
+  role: 'user',
+  member_since: '2026-12-01T10:00:00Z',
+}
+const billyId = '3cd520e5-9e79-4afa-8fcd-7352321685c9'
+const tomId = '9a4e2c71-5d3b-4f8a-b6e1-2c7d9f0a3b58'
+const billyListing = '0b6a7d3e-8c2f-4e9a-b1d4-5a7c9e2f1b30'
+
+const message = (id: number, text: string, sender_id: string, recipient_id: string, sent_at: string) => ({
+  id,
+  client_id: crypto.randomUUID(),
+  sender_id,
+  recipient_id,
+  text,
+  sent_at,
+})
+const conversations = [
+  {
+    user_id: billyId,
+    user_name: 'Billy Callahan',
+    listing_id: billyListing,
+    last_message: message(2, 'Yes, today at 6 PM.', billyId, me.id, '2026-12-02T08:14:00Z'),
+  },
+  {
+    user_id: tomId,
+    user_name: 'Tom Baker',
+    last_message: message(1, 'I can come on Friday.', tomId, me.id, '2026-11-20T08:14:00Z'),
+  },
+]
+
+async function openMessages(page: Page, list: unknown[], path = '/messages') {
+  await page.routeWebSocket('**/v1/ws', () => {})
+  await page.route('**/v1/me', (route) => route.fulfill({ json: me }))
+  await page.route('**/v1/conversations', (route) => route.fulfill({ json: list }))
+  await page.route('**/v1/conversations/*/messages', (route) => {
+    const other = new URL(route.request().url()).pathname.split('/')[3]
+    route.fulfill({ json: conversations.filter((c) => c.user_id === other).map((c) => c.last_message) })
+  })
+  await page.goto(path)
+}
+
+const list = (page: Page) => page.getByRole('list', { name: 'Conversations' }).getByRole('link')
+
+test('Messages lists conversations with the newest first, and a click opens one', async ({ page }) => {
+  await openMessages(page, conversations)
+
+  await expect(list(page)).toHaveCount(2)
+  await expect(list(page).nth(0)).toContainText('Billy Callahan')
+  await expect(list(page).nth(0)).toContainText('Dec 2')
+  await expect(list(page).nth(0)).toContainText('Yes, today at 6 PM.')
+  await expect(list(page).nth(1)).toContainText('Tom Baker')
+
+  await list(page).nth(0).click()
+
+  await expect(page).toHaveURL(`/messages/${billyId}`)
+  await expect(page.getByRole('heading', { name: 'Billy Callahan' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Messages' })).toHaveText('Yes, today at 6 PM.')
+  await expect(page.getByRole('link', { name: 'Open listing' })).toHaveAttribute('href', `/listings/${billyListing}`)
+})
+
+test('a user without a listing has no Open listing', async ({ page }) => {
+  await openMessages(page, conversations, `/messages/${tomId}`)
+
+  await expect(page.getByRole('heading', { name: 'Tom Baker' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open listing' })).toBeHidden()
+})
+
+test('without conversations, Messages says No messages yet', async ({ page }) => {
+  await openMessages(page, [])
+
+  await expect(page.getByText('No messages yet.')).toBeVisible()
+  await page.getByRole('main').getByRole('link', { name: 'Home' }).click()
+  await expect(page).toHaveURL('/')
+})
+
+test('a guest is sent to Sign up', async ({ page }) => {
+  await page.route('**/v1/me', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{}' }),
+  )
+  await page.goto('/messages')
+
+  await expect(page).toHaveURL(`/sign-up?next=${encodeURIComponent('/messages')}`)
+})

@@ -39,6 +39,7 @@ function sent(message: Sent, socket: WebSocketRoute) {
 
 async function openConversation(page: Page) {
   await page.route('**/v1/me', (route) => route.fulfill({ json: me }))
+  await page.route('**/v1/conversations', (route) => route.fulfill({ json: [] }))
   await page.route(`**/v1/conversations/${billyId}/messages`, (route) => route.fulfill({ json: history }))
   await page.goto(`/messages/${billyId}`)
 }
@@ -72,13 +73,15 @@ test('Write a message on a listing opens the conversation', async ({ page }) => 
       },
     }),
   )
+  await page.route('**/v1/conversations', (route) => route.fulfill({ json: [] }))
   await page.route(`**/v1/conversations/${billyId}/messages`, (route) => route.fulfill({ json: [] }))
   await page.goto(`/listings/${listingId}`)
 
   await page.getByRole('link', { name: 'Write a message' }).click()
 
   await expect(page).toHaveURL(`/messages/${billyId}`)
-  await expect(page.getByRole('heading', { name: 'Billy' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Billy Callahan' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open listing' })).toHaveAttribute('href', `/listings/${listingId}`)
 })
 
 test('the history shows the newest at the bottom, and Send sends with a client_id', async ({ page }) => {

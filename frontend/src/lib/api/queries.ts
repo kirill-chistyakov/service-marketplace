@@ -48,3 +48,9 @@ export const messagesQuery = (userId: string) =>
     queryFn: async () =>
       (await api.GET('/v1/conversations/{userId}/messages', { params: { path: { userId } } })).data ?? [],
   })
+
+// My conversations, the newest message first.
+export const conversationsQuery = queryOptions({
+  queryKey: ['conversations'],
+  queryFn: async () => (await api.GET('/v1/conversations')).data ?? [],
+})
