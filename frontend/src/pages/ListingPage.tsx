@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
 import { Recommend } from '@/components/listing/Recommend'
+import { ReportListing } from '@/components/listing/ReportListing'
 import { WriteReview } from '@/components/listing/WriteReview'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -115,6 +116,18 @@ export function ListingPage() {
             {specialist.phone}
           </a>
         </CardContent>
+        {/* The owner does not report their own listing. */}
+        {me?.id !== specialist.id && (
+          <CardContent>
+            {me ? (
+              <ReportListing listingId={listing.id} />
+            ) : (
+              <Link to={signUpPath(`/listings/${listing.id}`)} className="text-sm text-muted-foreground underline">
+                Report this listing
+              </Link>
+            )}
+          </CardContent>
+        )}
       </Card>
     </div>
   )

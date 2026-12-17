@@ -103,6 +103,7 @@ jobs:
           --include-operation-id listConversations
           --include-operation-id writeReview
           --include-operation-id recommend
+          --include-operation-id sendReport
 
   infra:
     runs-on: ubuntu-latest
