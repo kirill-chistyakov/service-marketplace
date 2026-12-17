@@ -22,13 +22,13 @@ const message = (id: number, text: string, sender_id: string, recipient_id: stri
 const conversations = [
   {
     user_id: billyId,
-    user_name: 'Billy Callahan',
+    user_name: 'Billy',
     listing_id: billyListing,
     last_message: message(2, 'Yes, today at 6 PM.', billyId, me.id, '2026-12-02T08:14:00Z'),
   },
   {
     user_id: tomId,
-    user_name: 'Tom Baker',
+    user_name: 'Tom',
     last_message: message(1, 'I can come on Friday.', tomId, me.id, '2026-11-20T08:14:00Z'),
   },
 ]
@@ -55,15 +55,15 @@ test('Messages lists conversations with the newest first, and a click opens one'
   await openMessages(page, conversations)
 
   await expect(list(page)).toHaveCount(2)
-  await expect(list(page).nth(0)).toContainText('Billy Callahan')
+  await expect(list(page).nth(0)).toContainText('Billy')
   await expect(list(page).nth(0)).toContainText('Dec 2')
   await expect(list(page).nth(0)).toContainText('Yes, today at 6 PM.')
-  await expect(list(page).nth(1)).toContainText('Tom Baker')
+  await expect(list(page).nth(1)).toContainText('Tom')
 
   await list(page).nth(0).click()
 
   await expect(page).toHaveURL(`/messages/${billyId}`)
-  await expect(page.getByRole('heading', { name: 'Billy Callahan' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Billy' })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Messages' })).toHaveText('Yes, today at 6 PM.')
   await expect(page.getByRole('link', { name: 'Open listing' })).toHaveAttribute('href', `/listings/${billyListing}`)
 })
@@ -71,7 +71,7 @@ test('Messages lists conversations with the newest first, and a click opens one'
 test('a user without a listing has no Open listing', async ({ page }) => {
   await openMessages(page, conversations, `/messages/${tomId}`)
 
-  await expect(page.getByRole('heading', { name: 'Tom Baker' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tom' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open listing' })).toBeHidden()
 })
 
@@ -98,7 +98,7 @@ test('a new message moves its conversation to the top and shows up in it without
 
   receive({ event: 'message.new', ...message(3, 'Or Thursday.', tomId, me.id, new Date().toISOString()) })
 
-  await expect(list(page).nth(0)).toContainText('Tom Baker')
+  await expect(list(page).nth(0)).toContainText('Tom')
   await expect(list(page).nth(0)).toContainText('Or Thursday.')
   await expect(page.getByRole('list', { name: 'Messages' }).getByRole('listitem')).toHaveText([
     'I can come on Friday.',
@@ -113,9 +113,9 @@ test('a message from a new user adds the conversation to the list', async ({ pag
   const receive = await openMessages(page, () => current)
   await expect(list(page)).toHaveCount(2)
 
-  current = [{ user_id: kateId, user_name: 'Kate Moss', last_message: kate }, ...conversations]
+  current = [{ user_id: kateId, user_name: 'Kate', last_message: kate }, ...conversations]
   receive({ event: 'message.new', ...kate })
 
   await expect(list(page)).toHaveCount(3)
-  await expect(list(page).nth(0)).toContainText('Kate Moss')
+  await expect(list(page).nth(0)).toContainText('Kate')
 })

@@ -37,7 +37,7 @@ async def test_search_answers_cards_of_the_category_and_city(client: AsyncClient
     assert page["total"] == 1
     [card] = page["items"]
     assert card["id"] == listing["id"]
-    assert card["specialist_name"] == "William Smith"
+    assert card["specialist_name"] == "William"
     assert card["recommendations"] == 0
     assert card["services"] == NEW_LISTING["services"]
     assert "member_since" in card

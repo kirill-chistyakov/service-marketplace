@@ -1,4 +1,6 @@
-from sqlalchemy import select
+import uuid
+
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,3 +29,7 @@ class UserRepository:
         if "\x00" in phone:
             return None
         return await self._session.scalar(select(User).where(User.phone == phone))
+
+    async def block(self, user_id: uuid.UUID) -> None:
+        """FR-16: the user cannot sign in. Nothing is deleted."""
+        await self._session.execute(update(User).where(User.id == user_id).values(blocked_at=func.now()))

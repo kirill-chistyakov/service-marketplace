@@ -1,7 +1,7 @@
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,18 @@ class ListingCardView:
 class ListingRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    async def add_recommendation(self, listing_id: uuid.UUID) -> None:
+        """FR-13: the count goes up by one."""
+        await self._session.execute(
+            update(Listing)
+            .where(Listing.id == listing_id)
+            .values(recommendation_count=Listing.recommendation_count + 1)
+        )
+
+    async def block(self, listing_id: uuid.UUID) -> None:
+        """FR-16: the listing stops showing. Nothing is deleted."""
+        await self._session.execute(update(Listing).where(Listing.id == listing_id).values(status="blocked"))
 
     async def category(self, slug: str) -> Category | None:
         # PostgreSQL cannot hold a NUL character in text, so no slug has one.

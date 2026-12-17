@@ -2,7 +2,6 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query, Response, status
-from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, Moderator, OptionalUser, SessionDep
@@ -16,6 +15,7 @@ from app.repositories.listings import ListingExistsError, ListingRepository
 from app.repositories.reports import ReportRepository
 from app.repositories.reviews import ReviewRepository
 from app.repositories.sessions import SessionRepository
+from app.repositories.users import UserRepository
 from app.schemas.api import (
     Listing,
     ListingCard,
@@ -51,7 +51,7 @@ async def search_listings(
         items=[
             ListingCard(
                 id=card.listing.id,
-                specialist_name=f"{card.specialist.first_name} {card.specialist.last_name}",
+                specialist_name=card.specialist.first_name,
                 recommendations=card.listing.recommendation_count,
                 member_since=card.specialist.created_at,
                 services=[Service(name=s.name, price_cents=s.price_cents) for s in card.services],
@@ -139,7 +139,8 @@ async def recommend(
     reviews = ReviewRepository(session)
     if not await reviews.wrote_to(user.id, view.specialist.id):
         raise _no_messages(view.specialist.first_name)
-    await reviews.recommend(view.listing.id, user.id)
+    if await reviews.recommend(view.listing.id, user.id):
+        await ListingRepository(session).add_recommendation(view.listing.id)
     await session.commit()
 
 
@@ -196,9 +197,8 @@ async def block_specialist(
     view = await ListingRepository(session).view(_listing_id(listing_id))
     if view is None:
         raise _not_found()
-    # Nothing is deleted: the specialist cannot sign in, and the listing stops showing.
-    view.specialist.blocked_at = func.now()
-    view.listing.status = "blocked"
+    await UserRepository(session).block(view.specialist.id)
+    await ListingRepository(session).block(view.listing.id)
     await SessionRepository(session).end_all(view.specialist.id)
     await session.commit()
 

@@ -613,7 +613,7 @@ components:
           format: uuid
         specialist_name:
           type: string
-          example: Billy Callahan
+          example: Billy
         recommendations:
           type: integer
           example: 47

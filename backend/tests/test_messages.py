@@ -76,7 +76,7 @@ async def test_conversations_come_with_the_last_message_the_newest_first(
     assert response.status_code == 200
     conversations = response.json()
     assert [c["user_id"] for c in conversations] == [billy, tom]
-    assert conversations[0]["user_name"] == "Victoria Smith"
+    assert conversations[0]["user_name"] == "Victoria"
     assert conversations[0]["last_message"]["text"] == f"{billy[:4]} 0"
     assert "listing_id" not in conversations[0]
     assert conversations[1]["last_message"]["text"] == f"{victoria[:4]} 1"

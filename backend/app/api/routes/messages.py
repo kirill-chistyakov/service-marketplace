@@ -26,7 +26,7 @@ async def list_conversations(user: CurrentUser, session: SessionDep) -> list[Con
     return [
         Conversation(
             user_id=other.id,
-            user_name=f"{other.first_name} {other.last_name}",
+            user_name=other.first_name,
             listing_id=listing_id,
             last_message=Message.model_validate(message, from_attributes=True),
         )

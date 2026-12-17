@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -8,7 +8,16 @@ from app.models.base import Base
 
 class Listing(Base):
     __tablename__ = "listings"
-    __table_args__ = (CheckConstraint("status IN ('active', 'blocked')", name="listings_status_check"),)
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'blocked')", name="listings_status_check"),
+        Index(
+            "listings_search_idx",
+            "category",
+            "city",
+            text("recommendation_count DESC"),
+            postgresql_where=text("status = 'active'"),
+        ),
+    )
     __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("gen_random_uuid()"))

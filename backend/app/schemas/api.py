@@ -67,7 +67,7 @@ class NewListing(BaseModel):
 
 class ListingCard(BaseModel):
     id: UUID
-    specialist_name: Annotated[str, Field(examples=["Billy Callahan"])]
+    specialist_name: Annotated[str, Field(examples=["Billy"])]
     recommendations: Annotated[int, Field(examples=[47])]
     member_since: AwareDatetime
     services: list[Service]

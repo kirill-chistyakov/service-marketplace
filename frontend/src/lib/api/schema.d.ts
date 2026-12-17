@@ -360,7 +360,7 @@ export interface components {
         ListingCard: {
             /** Format: uuid */
             id: string;
-            /** @example Billy Callahan */
+            /** @example Billy */
             specialist_name: string;
             /** @example 47 */
             recommendations: number;

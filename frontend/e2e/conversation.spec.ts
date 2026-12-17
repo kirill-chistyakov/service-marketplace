@@ -80,7 +80,7 @@ test('Write a message on a listing opens the conversation', async ({ page }) => 
   await page.getByRole('link', { name: 'Write a message' }).click()
 
   await expect(page).toHaveURL(`/messages/${billyId}`)
-  await expect(page.getByRole('heading', { name: 'Billy Callahan' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Billy' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open listing' })).toHaveAttribute('href', `/listings/${listingId}`)
 })
 

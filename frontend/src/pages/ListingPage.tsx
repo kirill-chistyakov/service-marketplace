@@ -85,7 +85,7 @@ export function ListingPage() {
             {/* A guest goes to Sign up first, then comes back to the conversation. */}
             <Link
               to={me ? `/messages/${specialist.id}` : signUpPath(`/messages/${specialist.id}`)}
-              state={{ name: `${specialist.first_name} ${specialist.last_name}`, listingId: listing.id }}
+              state={{ name: specialist.first_name, listingId: listing.id }}
               className={cn(buttonVariants(), 'w-full')}
             >
               Write a message
