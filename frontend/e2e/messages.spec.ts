@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test, type WebSocketRoute } from '@playwright/test'
 
 const me = {
   id: '6f1c0a52-3b7e-4c1d-9a35-1f8e2b7c4d10',
@@ -33,15 +33,20 @@ const conversations = [
   },
 ]
 
-async function openMessages(page: Page, list: unknown[], path = '/messages') {
-  await page.routeWebSocket('**/v1/ws', () => {})
+async function openMessages(page: Page, list: unknown[] | (() => unknown[]), path = '/messages') {
+  const sockets: WebSocketRoute[] = []
+  await page.routeWebSocket('**/v1/ws', (socket) => void sockets.push(socket))
   await page.route('**/v1/me', (route) => route.fulfill({ json: me }))
-  await page.route('**/v1/conversations', (route) => route.fulfill({ json: list }))
+  await page.route('**/v1/conversations', (route) =>
+    route.fulfill({ json: typeof list === 'function' ? list() : list }),
+  )
   await page.route('**/v1/conversations/*/messages', (route) => {
     const other = new URL(route.request().url()).pathname.split('/')[3]
     route.fulfill({ json: conversations.filter((c) => c.user_id === other).map((c) => c.last_message) })
   })
   await page.goto(path)
+  await expect.poll(() => sockets.length).toBe(1)
+  return (event: object) => sockets[0].send(JSON.stringify(event))
 }
 
 const list = (page: Page) => page.getByRole('list', { name: 'Conversations' }).getByRole('link')
@@ -85,4 +90,32 @@ test('a guest is sent to Sign up', async ({ page }) => {
   await page.goto('/messages')
 
   await expect(page).toHaveURL(`/sign-up?next=${encodeURIComponent('/messages')}`)
+})
+
+test('a new message moves its conversation to the top and shows up in it without a reload', async ({ page }) => {
+  const receive = await openMessages(page, conversations, `/messages/${tomId}`)
+  await expect(page.getByRole('list', { name: 'Messages' })).toHaveText('I can come on Friday.')
+
+  receive({ event: 'message.new', ...message(3, 'Or Thursday.', tomId, me.id, new Date().toISOString()) })
+
+  await expect(list(page).nth(0)).toContainText('Tom Baker')
+  await expect(list(page).nth(0)).toContainText('Or Thursday.')
+  await expect(page.getByRole('list', { name: 'Messages' }).getByRole('listitem')).toHaveText([
+    'I can come on Friday.',
+    'Or Thursday.',
+  ])
+})
+
+test('a message from a new user adds the conversation to the list', async ({ page }) => {
+  const kateId = '5e8b1f2a-7c4d-4a9e-8b3f-6d1c0e9a2b47'
+  const kate = message(3, 'The price is 80 EUR.', kateId, me.id, new Date().toISOString())
+  let current = conversations
+  const receive = await openMessages(page, () => current)
+  await expect(list(page)).toHaveCount(2)
+
+  current = [{ user_id: kateId, user_name: 'Kate Moss', last_message: kate }, ...conversations]
+  receive({ event: 'message.new', ...kate })
+
+  await expect(list(page)).toHaveCount(3)
+  await expect(list(page).nth(0)).toContainText('Kate Moss')
 })
