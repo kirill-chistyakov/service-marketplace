@@ -102,6 +102,7 @@ jobs:
           --include-operation-id listMessages
           --include-operation-id listConversations
           --include-operation-id writeReview
+          --include-operation-id recommend
 
   infra:
     runs-on: ubuntu-latest

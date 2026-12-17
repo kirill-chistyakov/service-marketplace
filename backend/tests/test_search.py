@@ -10,7 +10,7 @@ from tests.test_listings import NEW_LISTING
 @pytest.fixture(autouse=True)
 async def no_listings(database_url: str) -> None:
     """Tests share one database, so each search test starts without listings."""
-    await run_sql(database_url, "TRUNCATE reviews, services, listings")
+    await run_sql(database_url, "TRUNCATE recommendations, reviews, services, listings")
 
 
 async def add_listing(client: AsyncClient, **listing: Any) -> dict[str, Any]:
