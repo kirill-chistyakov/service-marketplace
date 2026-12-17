@@ -101,6 +101,7 @@ jobs:
           --include-operation-id searchListings
           --include-operation-id listMessages
           --include-operation-id listConversations
+          --include-operation-id writeReview
 
   infra:
     runs-on: ubuntu-latest
